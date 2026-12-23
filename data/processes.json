@@ -38,6 +38,15 @@
     "rhc>fcc": "Hydrotreated VGO",
     "rhc>dhds": "Distillate",
     "rhc>nht": "Naphtha",
+    "vdu>hoil": "Vacuum residue",
+    "cdu>hoil": "Atmospheric residue",
+    "h2>hoil": "Makeup hydrogen",
+    "hoil>fcc": "Hydrotreated VGO",
+    "hoil>dhds": "Distillate",
+    "hoil>khds": "Kerosene",
+    "hoil>nht": "Naphtha",
+    "hoil>coker": "Unconverted vacuum residue",
+    "hoil>amine": "Sour off-gas",
     "fcc>alky": "C3/C4 olefins",
     "fcc>poly": "C3/C4 olefins",
     "fcc>ether": "Isobutylene / C5 olefins",
@@ -483,6 +492,74 @@
         },
         "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (catalytic hydrorefining factor 3).",
         "drivers": "High-pressure metallurgy, H2 supply, catalyst replacement rate."
+      }
+    },
+    {
+      "id": "hoil",
+      "name": "Residue Hydrocracking (H-Oil)",
+      "abbr": "H-OIL",
+      "category": "conversion",
+      "nelson_factor": 6.0,
+      "default_capacity": 30000,
+      "tags": ["ebullated bed", "70–80% resid conversion"],
+      "purpose": "Ebullated-bed hydrocracking of vacuum residue — the H-Oil process — converting 70–80% of the >550°C material into distillates under high hydrogen pressure.",
+      "description": [
+        "In an ebullated-bed reactor the feed and hydrogen flow upward fast enough to keep the fine (<1 mm) NiMo catalyst fluidized; fresh catalyst is added and spent catalyst withdrawn on-line, so metals-laden feeds up to ~1,500 µg/g Ni+V can be processed without shutdowns. H-Oil (Axens) and LC-Fining are the two commercial ebullated-bed technologies; T-Star is the related mild version.",
+        "Backmixing makes the bed nearly isothermal, allowing higher temperatures (425–455°C) than fixed beds and hence true hydrocracking conversion — 70–80% of vacuum residue, versus 50–70% for fixed beds. Two reactors in series with an interstage stripper lift Athabasca vacuum-residue conversion from ~67% to ~77%. Product stability (sediment, 0.8–1.0 wt% limit) caps conversion."
+      ],
+      "feed": {
+        "typical": ["Vacuum residue", "Atmospheric residue"],
+        "notes": "Handles up to ~1,500 µg/g Ni+V (Table 26.1) — far beyond fixed-bed limits — at the cost of up to 3× the catalyst consumption per barrel."
+      },
+      "operating": {
+        "Temperature": "400–455°C (normal 425–455°C / 800–850°F)",
+        "Pressure": "10–20 MPa; H2 partial ≈70% of total",
+        "LHSV": "0.2–1.0 h⁻¹",
+        "Resid conversion (>550°C)": "70–80% max; 2 reactors + stripper ~77%",
+        "Catalyst": "NiMo, <1 mm, on-line addition/withdrawal",
+        "Sediment limit": "0.8–1.0 wt% in product"
+      },
+      "products": [
+        { "name": "C3 and lighter gas", "dest": "Gas plant / fuel" },
+        { "name": "Naphtha (C4–204°C)", "dest": "Naphtha hydrotreater" },
+        { "name": "Kerosene (204–260°C)", "dest": "Jet / diesel after HDS" },
+        { "name": "Gas oil (260–343°C)", "dest": "Diesel hydrotreater" },
+        { "name": "VGO (343–566°C)", "dest": "FCC / hydrocracker feed" },
+        { "name": "Unconverted vacuum residue", "dest": "Fuel oil, coker or SDA" }
+      ],
+      "yields": {
+        "basis": "LC-Fining type ebullated bed, short (vacuum) residue, 51 vol% conversion of >566°C, intermediate severity — Table 26.5, vol% of feed.",
+        "rows": [
+          { "product": "Naphtha (C4–204°C)", "value": 13.1, "unit": " vol%" },
+          { "product": "Kerosene (204–260°C)", "value": 8.9, "unit": " vol%" },
+          { "product": "Gas oil (260–343°C)", "value": 14.3, "unit": " vol%" },
+          { "product": "VGO (343–566°C)", "value": 36.1, "unit": " vol%" },
+          { "product": "Vacuum residue", "value": 32.7, "unit": " vol%" }
+        ],
+        "note": "Plus 590 scf/bbl of C3-and-lighter gas. C4+ liquids total ~105 vol% (≈5% swell). The long-residue case converts 56% and gives naphtha 17.8 / kero 10.2 / gas oil 19.7 / VGO 37.1 / resid 20.0 vol%.",
+        "extra": ["Higher severity raises hydrogen consumption and every yield except unconverted residue. A 24,000-bpd H-Oil unit is shown in the book (Fig. 26.4); modern units run far larger."]
+      },
+      "utilities": {
+        "per": "per m³ of feed",
+        "rows": [
+          { "name": "Catalyst consumption", "value": "0.34–0.43", "unit": "kg/m³", "sub": "on-line replacement ≈1 wt%/day of inventory; up to 3× fixed-bed usage" },
+          { "name": "Compression power", "value": "recycle + makeup H2", "unit": "", "sub": "recycle-to-fresh H2 ≈4:1; reactors net exothermic" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "985–1,310",
+        "unit": "scf/bbl (1.6–2.1 wt% of feed)",
+        "notes": "Measured consumption at intermediate severity (Table 26.5). Fresh H2 feed 675–1,900 scf/bbl covers consumption plus solution and purge losses; total H2-to-oil ~5,600 scf/bbl."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$11,600/bpd",
+          "unit": "at 30,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 32.1 × Q^0.7 (residual-upgrading hydrocracking) → $347M at 30 kbpd. 2019 USGC ISBL (Table 6.7). Among the most capital-intensive refinery units."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (catalytic hydrocracking factor 6).",
+        "drivers": "High-pressure ebullated-bed reactors, continuous catalyst replacement, H2 supply; conversion capped by product sediment stability."
       }
     },
     {
