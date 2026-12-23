@@ -1,5 +1,5 @@
 // Process detail page with tabs
-import { abbrTile } from './app.js';
+import { abbrTile, CAT_COLORS } from './app.js';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -52,9 +52,72 @@ function renderTab(tab, p) {
   return '';
 }
 
+/* ---------- Block flow diagram ---------- */
+function diagram(p) {
+  const color = CAT_COLORS[p.category] || 'var(--accent)';
+
+  // hydrogen chip above the unit
+  let h2html = '';
+  if (p.hydrogen && p.hydrogen.role === 'consumer') {
+    const v = p.hydrogen.value ? `${p.hydrogen.value} ${p.hydrogen.unit || ''}` : 'consumer';
+    h2html = `<div class="pfd-vert pfd-h2in"><span class="pfd-chip">H&#8322; ${v}</span><span class="varrow">&#8595;</span></div>`;
+  } else if (p.hydrogen && p.hydrogen.role === 'producer') {
+    const v = p.hydrogen.value ? `${p.hydrogen.value}` : 'producer';
+    h2html = `<div class="pfd-vert pfd-h2out"><span class="varrow">&#8593;</span><span class="pfd-chip">H&#8322; ${v}</span></div>`;
+  }
+
+  // feed streams (left)
+  const feeds = p.feed.typical.map(f => `
+    <div class="pfd-stream">
+      <span class="lbl">${f}</span>
+      <span class="pfd-arrow"></span>
+    </div>`).join('');
+
+  // product streams (right)
+  const prods = p.products.map(pr => `
+    <div class="pfd-stream">
+      <span class="pfd-arrow"></span>
+      <span class="lbl">${pr.name}${pr.dest ? `<span class="dest">&rarr; ${pr.dest}</span>` : ''}</span>
+    </div>`).join('');
+
+  // first two operating conditions inside the unit box
+  let conds = '';
+  if (p.operating) {
+    conds = Object.entries(p.operating).slice(0, 2)
+      .map(([k, v]) => `${k}<br><b>${v}</b>`).join('<br>');
+  }
+
+  // utility chips below the unit
+  let utils = '';
+  if (p.utilities && p.utilities.rows && p.utilities.rows.length) {
+    const chips = p.utilities.rows.slice(0, 3)
+      .map(r => `<span class="pfd-chip">${r.name}</span>`).join('');
+    utils = `<div class="pfd-vert" style="color:var(--warn)"><span class="varrow">&#8593;</span></div>
+             <div class="pfd-util-chips">${chips}</div>`;
+  }
+
+  return `
+    <div class="card">
+      <h3>Process flow</h3>
+      <div class="pfd">
+        ${h2html}
+        <div class="pfd-mid">
+          <div class="pfd-col pfd-feeds">${feeds}</div>
+          <div class="pfd-unitbox" style="border-color:${color}">
+            <div class="ua">${p.abbr}</div>
+            <div class="un">${p.name}</div>
+            ${conds ? `<div class="uc">${conds}</div>` : ''}
+          </div>
+          <div class="pfd-col pfd-prods">${prods}</div>
+        </div>
+        ${utils}
+      </div>
+    </div>`;
+}
+
 /* ---------- Overview ---------- */
 function tabOverview(p) {
-  let html = `
+  let html = diagram(p) + `
     <div class="card">
       <h3>Purpose</h3>
       <p>${p.purpose}</p>
