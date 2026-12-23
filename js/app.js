@@ -1,6 +1,7 @@
 // App shell: routing + data loading
 import { renderProcess } from './process.js';
 import { renderFlowsheet } from './flowsheet.js';
+import { icon } from './schematic.js';
 
 let DATA = null;
 
@@ -20,7 +21,7 @@ export const CAT_COLORS = {
 };
 
 export function abbrTile(p, extraClass = '') {
-  return `<span class="proc-abbr ${extraClass}" style="background:${CAT_COLORS[p.category] || 'var(--cat-support)'}">${p.abbr}</span>`;
+  return `<span class="proc-abbr ${extraClass}" style="--cat:${CAT_COLORS[p.category] || 'var(--cat-support)'}">${icon(p.id)}<span class="ab">${p.abbr}</span></span>`;
 }
 
 const view = document.getElementById('view');

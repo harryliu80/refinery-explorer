@@ -1,6 +1,8 @@
 // Flowsheet builder: drag blocks, connect ports, live Nelson Complexity Index
 import { getData, CAT_COLORS, abbrTile } from './app.js';
 import { save, load } from './store.js';
+import { cutOf } from './cuts.js';
+import { icon } from './schematic.js';
 
 const BLOCK_W = 148;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -32,14 +34,7 @@ export async function renderFlowsheet(view, titleEl, data) {
       <div class="fs-canvas-outer" id="fsOuter">
         <div class="fs-canvas" id="fsCanvas">
           <svg class="fs-edges" id="fsEdges" xmlns="${SVGNS}">
-            <defs>
-              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#5a6c7f"></path>
-              </marker>
-              <marker id="arrowSel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M 0 0 L 10 5 L 0 10 z" fill="#4da3ff"></path>
-              </marker>
-            </defs>
+            <defs id="edgeDefs"></defs>
             <g id="edgeGroup"></g>
           </svg>
           <div id="blockLayer"></div>
@@ -72,6 +67,7 @@ export async function renderFlowsheet(view, titleEl, data) {
     outer: view.querySelector('#fsOuter'),
     canvas: view.querySelector('#fsCanvas'),
     edges: view.querySelector('#edgeGroup'),
+    defs: view.querySelector('#edgeDefs'),
     blockLayer: view.querySelector('#blockLayer'),
     nci: view.querySelector('#nciValue'),
     nciHint: view.querySelector('#nciHint'),
@@ -117,7 +113,8 @@ function makeBlockEl(b) {
   el.style.top = b.y + 'px';
   el.innerHTML = `
     <div class="b-stripe" style="background:${CAT_COLORS[p.category]}"></div>
-    <div class="b-abbr">${p.abbr} <span style="color:var(--warn);font-size:10px;font-weight:700">${p.nelson_factor ?? ''}</span></div>
+    ${icon(p.id)}
+    <div class="b-abbr">${p.abbr} <span class="b-nf">${p.nelson_factor ?? ''}</span></div>
     <div class="b-name">${p.name}</div>
     <div class="b-cap">${b.cap ? fmtCap(b.cap) : 'tap to set capacity'}</div>
     <div class="port in" data-port="in" data-uid="${b.uid}"></div>
@@ -148,15 +145,17 @@ function drawEdges() {
     const key = e.from + '>' + e.to;
     const isSel = selected && selected.type === 'edge' && selected.key === key;
 
+    const label = streamLabel(from, to);
+    const color = cutOf(label).color;
+
     const path = document.createElementNS(SVGNS, 'path');
     path.setAttribute('d', d);
     path.setAttribute('class', 'edge' + (isSel ? ' selected' : ''));
-    path.setAttribute('stroke', isSel ? '#4da3ff' : '#5a6c7f');
-    path.setAttribute('marker-end', isSel ? 'url(#arrowSel)' : 'url(#arrow)');
+    path.setAttribute('stroke', isSel ? '#1d4ed8' : color);
+    path.setAttribute('marker-end', `url(#${arrowFor(isSel ? '#1d4ed8' : color)})`);
     path.addEventListener('pointerdown', ev => { ev.stopPropagation(); selectEdge(key); });
     els.edges.appendChild(path);
 
-    const label = streamLabel(from, to);
     if (label) {
       const t = document.createElementNS(SVGNS, 'text');
       t.setAttribute('x', (a.x + z.x) / 2);
@@ -166,6 +165,17 @@ function drawEdges() {
       els.edges.appendChild(t);
     }
   }
+}
+
+function arrowFor(color) {
+  const id = 'arrow-' + color.slice(1);
+  if (!els.defs.querySelector('#' + id)) {
+    els.defs.insertAdjacentHTML('beforeend', `
+      <marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="${color}"></path>
+      </marker>`);
+  }
+  return id;
 }
 
 function streamLabel(from, to) {

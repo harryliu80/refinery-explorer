@@ -1,5 +1,7 @@
 // Process detail page with tabs
-import { abbrTile, CAT_COLORS } from './app.js';
+import { abbrTile } from './app.js';
+import { cutOf } from './cuts.js';
+import { schematic } from './schematic.js';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -52,105 +54,36 @@ function renderTab(tab, p) {
   return '';
 }
 
-/* ---------- Boiling-cut stream colors (validated palette, fixed mapping) ---------- */
-const CUTS = [
-  { id: 'resid', label: 'Residue / fuel oil', color: '#eb6263',
-    re: /residue|fuel oil|pitch|asphalt|slurry|decant oil|heavy oil|unconverted/i },
-  { id: 'vgo', label: 'VGO / DAO', color: '#e76624',
-    re: /vgo|vacuum gas oil|deasphalted|dao\b/i },
-  { id: 'kero', label: 'Kerosene / jet', color: '#00a888',
-    re: /kerosene|jet/i },
-  { id: 'dist', label: 'Diesel / gas oil', color: '#d28e05',
-    re: /diesel|distillate|gas oil|lco|cycle oil/i },
-  { id: 'naph', label: 'Naphtha / gasoline', color: '#0aac23',
-    re: /naphtha|gasoline|reformate|alkylate|isomerate|hydrocrackate|mtbe|etbe|tame/i },
-  { id: 'lpg', label: 'LPG / C3–C4', color: '#9887ef',
-    re: /lpg|propane|butane|butene|c3\/c4|isobutane|olefin|raffinate/i },
-  { id: 'h2', label: 'Hydrogen', color: '#e24d8b',
-    re: /hydrogen/i },
-  { id: 'sol', label: 'Coke / sulfur', color: '#8fa3b8',
-    re: /coke|sulfur|h2s|acid gas/i },
-  { id: 'gas', label: 'Fuel gas', color: '#338ced',
-    re: /gas|light ends|overhead/i }
-];
-const CUT_OTHER = { id: 'other', label: 'Other', color: '#5a6c7f' };
-
-function cutOf(name) {
-  for (const c of CUTS) if (c.re.test(name)) return c;
-  return CUT_OTHER;
-}
-
-/* ---------- Block flow diagram ---------- */
+/* ---------- Equipment schematic ---------- */
 function diagram(p) {
-  const color = CAT_COLORS[p.category] || 'var(--accent)';
+  const h = p.hydrogen;
+  let h2 = '';
+  if (h && h.role === 'consumer') h2 = `<span class="pfd-chip pfd-h2in">H&#8322; in: ${h.value || ''} ${h.unit || ''}</span>`;
+  else if (h && h.role === 'producer') h2 = `<span class="pfd-chip pfd-h2out">H&#8322; out: ${h.value || ''} ${h.unit || ''}</span>`;
 
-  // hydrogen chip above the unit
-  let h2html = '';
-  if (p.hydrogen && p.hydrogen.role === 'consumer') {
-    const v = p.hydrogen.value ? `${p.hydrogen.value} ${p.hydrogen.unit || ''}` : 'consumer';
-    h2html = `<div class="pfd-vert pfd-h2in"><span class="pfd-chip">H&#8322; ${v}</span><span class="varrow">&#8595;</span></div>`;
-  } else if (p.hydrogen && p.hydrogen.role === 'producer') {
-    const v = p.hydrogen.value ? `${p.hydrogen.value}` : 'producer';
-    h2html = `<div class="pfd-vert pfd-h2out"><span class="varrow">&#8593;</span><span class="pfd-chip">H&#8322; ${v}</span></div>`;
-  }
+  const conds = Object.entries(p.operating || {}).slice(0, 4)
+    .map(([k, v]) => `<div class="pfd-cond"><span>${k}</span><b>${v}</b></div>`).join('');
+  const utils = (p.utilities?.rows || []).slice(0, 4)
+    .map(r => `<span class="pfd-chip pfd-util">${r.name}</span>`).join('');
 
-  // feed streams (left)
-  const feeds = p.feed.typical.map(f => `
-    <div class="pfd-stream">
-      <span class="lbl">${f}</span>
-      <span class="pfd-arrow"></span>
-    </div>`).join('');
-
-  // product streams (right), colored by boiling cut
-  const usedCuts = [];
-  const prods = p.products.map(pr => {
+  const used = [];
+  for (const pr of p.products) {
     const cut = cutOf(pr.name);
-    if (!usedCuts.some(c => c.id === cut.id)) usedCuts.push(cut);
-    return `
-    <div class="pfd-stream" style="--sc:${cut.color}">
-      <span class="pfd-arrow"></span>
-      <span class="lbl">${pr.name}${pr.dest ? `<span class="dest">&rarr; ${pr.dest}</span>` : ''}</span>
-    </div>`;
-  }).join('');
-
-  const cutLegend = usedCuts.length > 1
-    ? `<div class="pfd-cut-legend">${usedCuts.map(c =>
+    if (!used.some(c => c.id === cut.id)) used.push(cut);
+  }
+  const legend = used.length > 1
+    ? `<div class="pfd-cut-legend">${used.map(c =>
         `<span class="ci"><span class="cd" style="background:${c.color}"></span>${c.label}</span>`).join('')}</div>`
     : '';
 
-  // first two operating conditions inside the unit box
-  let conds = '';
-  if (p.operating) {
-    conds = Object.entries(p.operating).slice(0, 2)
-      .map(([k, v]) => `${k}<br><b>${v}</b>`).join('<br>');
-  }
-
-  // utility chips below the unit
-  let utils = '';
-  if (p.utilities && p.utilities.rows && p.utilities.rows.length) {
-    const chips = p.utilities.rows.slice(0, 3)
-      .map(r => `<span class="pfd-chip">${r.name}</span>`).join('');
-    utils = `<div class="pfd-vert" style="color:var(--warn)"><span class="varrow">&#8593;</span></div>
-             <div class="pfd-util-chips">${chips}</div>`;
-  }
-
   return `
-    <div class="card">
+    <div class="card pfd-card">
       <h3>Process flow</h3>
-      <div class="pfd">
-        ${h2html}
-        <div class="pfd-mid">
-          <div class="pfd-col pfd-feeds">${feeds}</div>
-          <div class="pfd-unitbox" style="border-color:${color}">
-            <div class="ua">${p.abbr}</div>
-            <div class="un">${p.name}</div>
-            ${conds ? `<div class="uc">${conds}</div>` : ''}
-          </div>
-          <div class="pfd-col pfd-prods">${prods}</div>
-        </div>
-        ${utils}
-        ${cutLegend}
-      </div>
+      ${h2 ? `<div class="pfd-chips">${h2}</div>` : ''}
+      ${schematic(p)}
+      ${legend}
+      ${conds ? `<div class="pfd-conds">${conds}</div>` : ''}
+      ${utils ? `<div class="pfd-chips"><span class="pfd-chips-k">Utilities</span>${utils}</div>` : ''}
     </div>`;
 }
 
@@ -188,9 +121,25 @@ function tabOverview(p) {
 
 /* ---------- Yields ---------- */
 
-// Validated categorical palette for the dark card surface (fixed order, never cycled)
-const SERIES = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
-const DARK_INK_SLICES = new Set(['#d28e05']); // labels inside yellow use dark ink
+// Each row takes its boiling-cut color; repeats within a cut step lighter.
+function tint(hex, t) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * t));
+  return '#' + ch.map(c => c.toString(16).padStart(2, '0')).join('');
+}
+function rowColors(rows) {
+  const seen = {};
+  return rows.map(r => {
+    const cut = cutOf(r.product);
+    const k = seen[cut.id] = (seen[cut.id] ?? -1) + 1;
+    return tint(cut.color, Math.min(0.66, k * 0.3));
+  });
+}
+function inkFor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return lum > 135 ? '#0b0b0b' : '#fff';
+}
 
 function isComposition(y) {
   if (!y || !y.rows || y.rows.length < 3) return false;
@@ -229,19 +178,20 @@ function donut(y) {
   const total = rows.reduce((s, r) => s + r.value, 0);
   const units = new Set(rows.map(r => (r.unit || '%').trim()));
   const cx = 110, cy = 110, r0 = 56, r1 = 92;
+  const colors = rowColors(rows);
   let a = -Math.PI / 2;
   let slices = '', labels = '';
 
   rows.forEach((r, i) => {
     const frac = r.value / total;
     const a1 = a + frac * 2 * Math.PI;
-    const color = SERIES[i];
+    const color = colors[i];
     slices += `<path class="slice" d="${arcPath(cx, cy, r0, r1, a, Math.min(a1, a + 2 * Math.PI - 0.0001))}" fill="${color}">
       <title>${r.product}: ${r.value}${r.unit || '%'}</title></path>`;
     if (frac >= 0.07) {
       const mid = (a + a1) / 2;
       const [lx, ly] = polar(cx, cy, (r0 + r1) / 2, mid);
-      const ink = DARK_INK_SLICES.has(color) ? '#0b0b0b' : '#fff';
+      const ink = inkFor(color);
       labels += `<text class="slice-val" x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" style="fill:${ink}">${r.value}</text>`;
     }
     a = a1;
@@ -254,7 +204,7 @@ function donut(y) {
 
   const legend = rows.map((r, i) => `
     <div class="li">
-      <span class="sw" style="background:${SERIES[i]}"></span>
+      <span class="sw" style="background:${colors[i]}"></span>
       <span class="nm">${r.product}</span>
       <span class="vv">${r.value}<span class="u">${r.unit || '%'}</span></span>
     </div>`).join('');
@@ -280,12 +230,13 @@ function tabYields(p) {
     html += donut(y);
   } else {
     const maxVal = Math.max(...y.rows.map(r => Math.abs(r.value)));
-    for (const r of y.rows) {
+    const colors = rowColors(y.rows);
+    for (const [i, r] of y.rows.entries()) {
       const w = Math.max(2, Math.abs(r.value) / maxVal * 100);
       html += `
         <div class="ybar-row">
           <div class="ybar-label">${r.product}</div>
-          <div class="ybar-track"><div class="ybar-fill" style="width:${w}%"></div></div>
+          <div class="ybar-track"><div class="ybar-fill" style="width:${w}%;background:${colors[i]}"></div></div>
           <div class="ybar-val">${r.value}${r.unit || '%'}</div>
         </div>`;
     }
