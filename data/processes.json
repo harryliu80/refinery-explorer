@@ -1,0 +1,1289 @@
+{
+  "meta": {
+    "source": "Data compiled from Kaiser, de Klerk, Gary & Handwerk, Petroleum Refining Technology, Economics, and Markets, 6th edition (CRC Press, 2020). Table and figure numbers cited throughout refer to that book.",
+    "cost_basis": "Investment figures use the 2019 U.S. Gulf Coast grassroots ISBL cost functions, Cost ($ million) = K × Capacity^a with capacity in thousand bpsd (Table 6.7). Nelson complexity factors are the OGJ 1998–2019 values (Table 7.1). U.S. refinery-level operating expenses averaged $4.5–5.2 per throughput barrel in 2010–2014 (Table 6.12); topping refineries ran near $2.8/bbl and small complex plants up to $8–10/bbl."
+  },
+  "categories": [
+    { "id": "separation", "name": "Separation" },
+    { "id": "conversion", "name": "Conversion" },
+    { "id": "upgrading", "name": "Naphtha Upgrading & Synthesis" },
+    { "id": "treating", "name": "Treating" },
+    { "id": "support", "name": "Supporting Units" }
+  ],
+  "streams": {
+    "desalter>cdu": "Desalted crude",
+    "cdu>vdu": "Atmospheric residue",
+    "cdu>nht": "Straight-run naphtha",
+    "cdu>khds": "Kerosene",
+    "cdu>dhds": "Distillate / AGO",
+    "cdu>gasplant": "Overhead gas",
+    "cdu>visbreaker": "Atmospheric residue",
+    "cdu>rhc": "Atmospheric residue",
+    "vdu>fcc": "Vacuum gas oil",
+    "vdu>hcu": "Vacuum gas oil",
+    "vdu>coker": "Vacuum residue",
+    "vdu>visbreaker": "Vacuum residue",
+    "vdu>sda": "Vacuum residue",
+    "vdu>rhc": "Vacuum residue",
+    "sda>fcc": "Deasphalted oil",
+    "sda>hcu": "Deasphalted oil",
+    "sda>coker": "Asphaltene pitch",
+    "visbreaker>nht": "Visbreaker naphtha",
+    "visbreaker>dhds": "Visbreaker distillate",
+    "coker>nht": "Coker naphtha",
+    "coker>dhds": "Coker distillate",
+    "coker>fcc": "Coker gas oil",
+    "coker>hcu": "Coker gas oil",
+    "coker>gasplant": "Coker gas",
+    "rhc>fcc": "Hydrotreated VGO",
+    "rhc>dhds": "Distillate",
+    "rhc>nht": "Naphtha",
+    "fcc>alky": "C3/C4 olefins",
+    "fcc>poly": "C3/C4 olefins",
+    "fcc>ether": "Isobutylene / C5 olefins",
+    "fcc>dhds": "Light cycle oil",
+    "fcc>coker": "Decant oil",
+    "fcc>gasplant": "FCC wet gas",
+    "hcu>ref": "Heavy hydrocrackate",
+    "hcu>isom": "Light hydrocrackate",
+    "nht>ref": "Hydrotreated heavy naphtha",
+    "nht>isom": "Light naphtha",
+    "ref>gasplant": "Reformer LPG",
+    "ref>hcu": "Hydrogen-rich gas",
+    "ref>nht": "Hydrogen-rich gas",
+    "ref>dhds": "Hydrogen-rich gas",
+    "h2>hcu": "Makeup hydrogen",
+    "h2>rhc": "Makeup hydrogen",
+    "h2>dhds": "Makeup hydrogen",
+    "h2>khds": "Makeup hydrogen",
+    "h2>nht": "Makeup hydrogen",
+    "h2>isom": "Makeup hydrogen",
+    "gasplant>alky": "Isobutane / olefins",
+    "gasplant>amine": "Sour dry gas",
+    "gasplant>h2": "Desulfurized gas",
+    "amine>sru": "Acid gas (H2S)",
+    "amine>h2": "Sweet fuel gas",
+    "nht>amine": "Sour off-gas",
+    "dhds>amine": "Sour off-gas",
+    "khds>amine": "Sour off-gas",
+    "hcu>amine": "Sour off-gas",
+    "rhc>amine": "Sour off-gas",
+    "coker>amine": "Sour off-gas",
+    "fcc>amine": "Sour off-gas"
+  },
+  "processes": [
+    {
+      "id": "desalter",
+      "name": "Crude Desalting",
+      "abbr": "DES",
+      "category": "treating",
+      "nelson_factor": null,
+      "default_capacity": 100000,
+      "tags": ["first unit in the refinery", "electrostatic separation"],
+      "purpose": "Washes salts, water and solids out of raw crude with water and an electrostatic field before distillation.",
+      "description": [
+        "Salt in crude (MgCl2, CaCl2) hydrolyzes to HCl at distillation temperatures, corroding overhead systems; solids foul exchangers and poison downstream catalysts. The historical criterion for desalting was 10 lb salt per 1,000 bbl (~25–30 µg/g), but most refiners now desalt all crudes.",
+        "Crude is mixed with 3–10 vol% wash water, heated, and separated in a high-voltage electrostatic field (12,000–35,000 V). Single-stage units reach 90–95% salt removal, two-stage units 99% or better."
+      ],
+      "feed": {
+        "typical": ["Raw crude oil"],
+        "notes": "Heavy naphthenic crudes form stable emulsions and need >140°C; very heavy crudes (<15°API) may need gas-oil diluent. Wash water rises from 3–4 vol% for >40°API crude to 7–10 vol% for <30°API (Table 21.1)."
+      },
+      "operating": {
+        "Temperature": "90–150°C (200–300°F)",
+        "Wash water": "3–10 vol% of crude",
+        "Electric field": "12,000–35,000 V (≈90% AC units)",
+        "pH window": "6–8 (best dehydration near 6)"
+      },
+      "products": [
+        { "name": "Desalted crude", "dest": "Atmospheric distillation preheat train" },
+        { "name": "Effluent brine", "dest": "Refinery wastewater treatment" }
+      ],
+      "yields": {
+        "basis": "Salt-removal efficiency (Ch. 21)",
+        "rows": [
+          { "product": "Single stage", "value": 92.5, "unit": "% removal" },
+          { "product": "Two stage", "value": 99, "unit": "% removal" },
+          { "product": "Dual-field (claimed)", "value": 99, "unit": "% removal" }
+        ],
+        "note": "Single-stage 90–95%; two-stage ≥99%; AC+DC dual-field units claim up to 99% water removal in one stage."
+      },
+      "utilities": {
+        "per": "per bbl of crude",
+        "rows": [
+          { "name": "Wash water", "value": "3–10", "unit": "vol%" },
+          { "name": "Makeup water", "value": "4–5", "unit": "vol% (avg, 2nd stage)" },
+          { "name": "Demulsifier chemicals", "value": "small", "unit": "", "sub": "plus electric power for the grids (not quantified in the book)" }
+        ]
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen involved." },
+      "economics": {
+        "capex": {
+          "value": "included w/ CDU",
+          "unit": "no separate cost function",
+          "notes": "The 2019 USGC cost functions (Table 6.7) carry no separate desalter entry — desalting is normally built into the crude unit's scope. The Nelson complexity scale does not assign it a factor either."
+        },
+        "basis": "Kaiser et al., 6th ed., Ch. 21."
+      }
+    },
+    {
+      "id": "cdu",
+      "name": "Atmospheric Distillation",
+      "abbr": "CDU",
+      "category": "separation",
+      "nelson_factor": 1.0,
+      "default_capacity": 100000,
+      "tags": ["defines refinery capacity", "most energy-intensive unit"],
+      "purpose": "Separates the whole desalted crude into straight-run boiling-range fractions at near-atmospheric pressure.",
+      "description": [
+        "The only unit that processes all of the crude, so its capacity defines refinery capacity, and it is the reference unit of the Nelson complexity scale (factor = 1.0). It is also cited as the most energy-intensive unit in a refinery.",
+        "Crude is preheated by exchange to about 290°C, fired to 340–400°C at the furnace outlet, and flashed into a 30–50 tray tower with 4+ side strippers and pump-around refluxes. Steam is injected below the bottom tray instead of a reboiler; over-flash vaporizes products plus 10–20% of the bottoms."
+      ],
+      "feed": {
+        "typical": ["Desalted crude oil"],
+        "notes": "Yields depend entirely on the crude's TBP curve — the book prints cut points, not yields."
+      },
+      "operating": {
+        "Furnace outlet": "340–400°C (650–750°F)",
+        "Preheat by exchange": "to ~290°C (550°F)",
+        "Trays": "30–50 (5–8 per sidestream)",
+        "Reflux drum": "3–10 psig",
+        "Stabilizer": "30–40 trays, 0.7–1.4 MPa"
+      },
+      "products": [
+        { "name": "Butanes & lighter (<30°C)", "dest": "Gas plant / LPG / C4 isomerization" },
+        { "name": "Light naphtha (30–80°C)", "dest": "Isomerization, hydrotreating" },
+        { "name": "Heavy naphtha (80–195°C)", "dest": "Hydrotreater → catalytic reformer" },
+        { "name": "Kerosene (165–270°C)", "dest": "Hydrotreating / jet blending" },
+        { "name": "Distillate / AGO (195–340°C)", "dest": "Hydrotreating → diesel" },
+        { "name": "Atmospheric residue (>340°C)", "dest": "Vacuum distillation" }
+      ],
+      "yields": {
+        "basis": "No generic yield table exists — cuts follow the crude assay TBP curve (Table 22.1 gives the cut points listed under Products).",
+        "rows": [
+          { "product": "Example: light Brent-type crude — naphtha", "value": 25, "unit": " vol% (indicative)" },
+          { "product": "Kerosene + distillate", "value": 30, "unit": " vol% (indicative)" },
+          { "product": "Atmospheric residue", "value": 45, "unit": " vol% (indicative)" }
+        ],
+        "note": "Indicative split only; use a crude assay for real numbers. The book deliberately prints cut points, not yields (Ch. 22)."
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Fired fuel", "value": "largest in refinery", "unit": "", "sub": "called the most energy-intensive refinery unit (Sittig 1978, cited Ch. 22)" },
+          { "name": "Stripping steam", "value": "bottom tray + side strippers", "unit": "", "sub": "no reboiler; quantities not printed" }
+        ],
+        "note": "Pump-around refluxes recover heat to the crude preheat train."
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen involved." },
+      "economics": {
+        "capex": {
+          "value": "≈$820/bpd",
+          "unit": "at 100,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 8.2 × Q^0.5, Q in thousand bpsd → $82M at 100 kbpd. 2019 USGC grassroots ISBL (Table 6.7). Real projects 2009–2015 ranged $82M/55 kbpd to $800M/400 kbpd (Table 6.3)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.3, 6.7 and 7.1.",
+        "drivers": "Furnace and tower metallurgy, heat-integration scope, capacity. Cheapest unit per barrel — the complexity-scale reference."
+      }
+    },
+    {
+      "id": "vdu",
+      "name": "Vacuum Distillation",
+      "abbr": "VDU",
+      "category": "separation",
+      "nelson_factor": 2.0,
+      "default_capacity": 45000,
+      "tags": ["feeds FCC & hydrocracker"],
+      "purpose": "Separates atmospheric residue under deep vacuum into vacuum gas oils and vacuum residue without thermal cracking.",
+      "description": [
+        "Operating at a flash-zone pressure of only 3–7 kPa absolute (~1/20 atm) lets heavy material vaporize below cracking temperatures. Steam injection lowers the effective hydrocarbon partial pressure to ≤1 kPa.",
+        "LVGO and HVGO feed the FCC and hydrocracker; the vacuum residue goes to coking, visbreaking, deasphalting, residue hydroconversion or asphalt."
+      ],
+      "feed": {
+        "typical": ["Atmospheric residue (topped crude)"],
+        "notes": "Not needed if the whole atmospheric residue can be processed as one stream."
+      },
+      "operating": {
+        "Flash zone pressure": "3–7 kPa abs (25–50 mm Hg)",
+        "Effective pressure with steam": "≤1 kPa (10 mm Hg)",
+        "Furnace coil outlet": "390–455°C (730–850°F)",
+        "Vacuum system": "typically 3 ejector stages",
+        "Tower diameter": "up to 12.5 m (40 ft)"
+      },
+      "products": [
+        { "name": "Light VGO (320–425°C)", "dest": "Hydrocracker / FCC" },
+        { "name": "Heavy VGO (425–525°C)", "dest": "Hydrocracker / FCC" },
+        { "name": "Vacuum residue (>525°C)", "dest": "Coker, visbreaker, SDA, resid hydroconversion, asphalt" }
+      ],
+      "yields": {
+        "basis": "Depends on crude TBP curve; typical split of atmospheric residue (indicative).",
+        "rows": [
+          { "product": "LVGO", "value": 25, "unit": " vol% (indicative)" },
+          { "product": "HVGO", "value": 35, "unit": " vol% (indicative)" },
+          { "product": "Vacuum residue", "value": 40, "unit": " vol% (indicative)" }
+        ],
+        "note": "The book prints cut points only (Ch. 22); split shown is indicative for a medium crude."
+      },
+      "utilities": {
+        "per": "per bbl of feed",
+        "rows": [
+          { "name": "Stripping steam", "value": "10–50", "unit": "lb/bbl", "sub": "30–140 kg/m³ feed (Nelson 1958, cited Ch. 22); ejector motive steam extra" },
+          { "name": "Fired fuel", "value": "furnace to 390–455°C", "unit": "" }
+        ],
+        "note": "Even a small cut in tower pressure drop saves substantial operating cost."
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen involved." },
+      "economics": {
+        "capex": {
+          "value": "≈$1,240/bpd",
+          "unit": "at 45,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 8.3 × Q^0.5 → $56M at 45 kbpd. 2019 USGC grassroots ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1."
+      }
+    },
+    {
+      "id": "sda",
+      "name": "Solvent Deasphalting",
+      "abbr": "SDA",
+      "category": "separation",
+      "nelson_factor": null,
+      "default_capacity": 20000,
+      "tags": ["physical separation", "residue pretreatment"],
+      "purpose": "Extracts deasphalted oil (DAO) from residue with a light paraffinic solvent, rejecting asphaltenes, metals and carbon residue to pitch.",
+      "description": [
+        "A purely physical (solubility-based) separation: propane, butane or pentane dissolves the paraffinic oil and precipitates asphaltenes. The lighter the solvent, the lower the DAO yield but the cleaner the oil.",
+        "DAO goes to FCC, hydrocracking or lube base-stock production; the pitch goes to asphalt, coking or fuel. Licensed versions include UOP/Foster Wheeler Demex, ROSE and Solvahl."
+      ],
+      "feed": {
+        "typical": ["Vacuum residue", "Atmospheric residue with significant asphaltenes"],
+        "notes": "No numeric feed limits; feed CCR and metals report largely to the pitch."
+      },
+      "operating": {
+        "Propane": "60–90°C, 3.5–4.5 MPa, S/O 6–9 vol/vol",
+        "n-Butane": "100–130°C, 4.0–5.0 MPa, S/O 4–7",
+        "n-Pentane": "170–210°C, 4.0–5.0 MPa, S/O 3–5",
+        "Solvent recovery": "supercritical stripping (most energy-efficient)"
+      },
+      "products": [
+        { "name": "Deasphalted oil (DAO)", "dest": "FCC, hydrocracker, lube plant or fuel oil" },
+        { "name": "Asphaltene pitch", "dest": "Asphalt binder, coker feed or fuel" }
+      ],
+      "yields": {
+        "basis": "DAO yield from a 10°API residue by solvent (Table 23.1).",
+        "rows": [
+          { "product": "DAO — propane", "value": 45.2, "unit": " vol%" },
+          { "product": "DAO — n-butane", "value": 70.1, "unit": " vol%" },
+          { "product": "DAO — n-pentane", "value": 85.5, "unit": " vol%" }
+        ],
+        "note": "Corresponding DAO quality: CCR falls from 16.4 wt% (feed) to 1.7 (C3), 5.3 (C4), 7.9 (C5); gravity rises from 10.0 to 19.8 / 16.0 / 13.8°API.",
+        "extra": ["Pitch yield is the balance: ~55% (C3), ~30% (C4), ~15% (C5). Metals/sulfur rejection improves as DAO yield falls (Fig. 23.1)."]
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Solvent losses", "value": "0.002–0.005", "unit": "vol/vol feed" },
+          { "name": "Solvent-recovery heat", "value": "major cost item", "unit": "", "sub": "higher S/O improves separation but raises recovery cost and unit size" }
+        ]
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen involved." },
+      "economics": {
+        "capex": {
+          "value": "not published",
+          "unit": "in Table 6.7",
+          "notes": "The 2019 USGC cost-function table carries no SDA entry, and the OGJ complexity scale assigns it no factor. Cost is dominated by the solvent-recovery section."
+        },
+        "basis": "Kaiser et al., 6th ed., Ch. 23."
+      }
+    },
+    {
+      "id": "visbreaker",
+      "name": "Visbreaking",
+      "abbr": "VBR",
+      "category": "conversion",
+      "nelson_factor": 2.75,
+      "default_capacity": 25000,
+      "tags": ["mild thermal cracking", "cheapest residue conversion"],
+      "purpose": "Mild thermal cracking that cuts residue viscosity for fuel-oil blending, yielding some gas, naphtha and distillate.",
+      "description": [
+        "Conversion is deliberately limited by the onset of coking and fuel instability (~1 wt% coke is the practical limit). Two designs: coil-only (~470°C, 1–2 min) and coil-and-soaker (430–460°C with longer residence).",
+        "On a cost-per-capacity basis it is the cheapest residue-conversion technology, but the IMO 0.5% sulfur rule has squeezed its traditional high-sulfur fuel-oil outlet."
+      ],
+      "feed": {
+        "typical": ["Atmospheric residue", "Vacuum residue", "Oil-sands bitumen (for pipeline viscosity)"],
+        "notes": "For feeds above 1,500 µg/g metals, visbreaking and coking are the only residue conversion options."
+      },
+      "operating": {
+        "Temperature": "430–490°C (805–915°F)",
+        "Residence time": "1–30 min (coil 1–2 min)",
+        "Pressure": "0.5–1.2 MPa (70–175 psi)",
+        "Quench": "to ~350°C",
+        "Rule of thumb": "residence time doubles per 15°C lower coil outlet"
+      },
+      "products": [
+        { "name": "Gas (C4-)", "dest": "Gas plant / fuel" },
+        { "name": "Naphtha (C5–165°C, RON ~60–65)", "dest": "Naphtha hydrotreater" },
+        { "name": "Distillate (165–350°C)", "dest": "Distillate hydrotreater / fuel-oil cutter" },
+        { "name": "Cracked residue (>350°C)", "dest": "Fuel oil" }
+      ],
+      "yields": {
+        "basis": "Long (atmospheric) residue, 13.2°API — Table 24.1 (Leprince 2001), wt%.",
+        "rows": [
+          { "product": "Gas (C4-)", "value": 3.6, "unit": " wt%" },
+          { "product": "Naphtha (C5–165°C)", "value": 7.8, "unit": " wt%" },
+          { "product": "Distillate (165–350°C)", "value": 25.8, "unit": " wt%" },
+          { "product": "Residue (>350°C)", "value": 62.8, "unit": " wt%" }
+        ],
+        "note": "Vacuum (short) residue converts less: gas ~2, naphtha ~4–5, distillate ~12–15, residue ~78–82 wt%. Feed viscosity 761 cSt fell to spec fuel-oil levels.",
+        "extra": ["Conversion definitions: US = naphtha vol%; Europe = naphtha + gas wt% (≈6–11 wt% in Table 24.1 cases). Only ~1% of feed sulfur leaves as H2S — most stays in the residue."]
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Steam/condensate injection", "value": "≈0.5", "unit": "wt% of feed", "sub": "at furnace inlet" },
+          { "name": "Fired fuel", "value": "furnace to 430–490°C", "unit": "" }
+        ]
+      },
+      "hydrogen": {
+        "role": "none",
+        "notes": "Conventional visbreaking uses no H2. The hydrovisbreaking variant consumes 0.2–0.4 wt% of feed at 8–18 MPa, but the book judges the extra cost unjustified."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$2,700/bpd",
+          "unit": "at 25,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 7.1 × Q^0.7 → $68M at 25 kbpd. 2019 USGC ISBL (Table 6.7). The book calls it the cheapest residue-conversion technology per unit of capacity."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (thermal processes factor 2.75)."
+      }
+    },
+    {
+      "id": "coker",
+      "name": "Delayed Coking",
+      "abbr": "DCU",
+      "category": "conversion",
+      "nelson_factor": 6.0,
+      "default_capacity": 40000,
+      "tags": ["bottom-of-the-barrel", "semi-batch drums"],
+      "purpose": "Severe thermal cracking of vacuum residue into gas, naphtha and coker gas oil, rejecting carbon and metals as petroleum coke.",
+      "description": [
+        "The most widely used coking process. The furnace heats feed to ~500°C; coking is 'delayed' into large drums that alternate on a roughly 36-hour cycle (18 h coking, then steam-out, water cooling, and hydraulic decoking at 2,000–4,500 psi).",
+        "It accepts the worst feeds in the refinery (metals >1,500 µg/g are acceptable) and feeds its gas oil to the FCC or hydrocracker. Coke is sold as fuel-grade (shot/sponge) or premium anode/needle coke."
+      ],
+      "feed": {
+        "typical": ["Vacuum residue", "FCC decant oil", "SDA pitch", "Visbreaker residue"],
+        "notes": "Higher feed CCR → more coke. Needle coke requires highly aromatic feed (FCC cycle oils)."
+      },
+      "operating": {
+        "Furnace coil outlet": "470–525°C (usually ~500°C / 930°F)",
+        "Drum pressure": "100–310 kPa g (15–45 psi)",
+        "Drum cycle": "~36 h total; 18 h coking (Table 25.2)",
+        "Recycle ratio": "set by gas-oil cut point; needle coke ~1:1 at 0.7 MPa",
+        "Decoking water jets": "13.8–31 MPa (2,000–4,500 psi)"
+      },
+      "products": [
+        { "name": "Gas (C4-, ~14 mol% H2)", "dest": "Gas plant / fuel" },
+        { "name": "Coker naphtha (~30% olefins, RON 65–70)", "dest": "Naphtha hydrotreater" },
+        { "name": "Coker distillate & gas oil", "dest": "Distillate HDS / FCC / hydrocracker" },
+        { "name": "Petroleum coke", "dest": "Fuel coke, or calcined anode/needle coke" }
+      ],
+      "yields": {
+        "basis": "Vacuum residue, 1,037 kg/m³, 5.4 wt% S — Table 25.1, delayed coking, wt%.",
+        "rows": [
+          { "product": "Light gas", "value": 9.3, "unit": " wt%" },
+          { "product": "Light naphtha (C5–C6)", "value": 2.0, "unit": " wt%" },
+          { "product": "Heavy naphtha", "value": 8.0, "unit": " wt%" },
+          { "product": "Gas oil", "value": 46.7, "unit": " wt%" },
+          { "product": "Coke", "value": 34.0, "unit": " wt%" }
+        ],
+        "note": "Quick correlation (Eq. 25.1, wt% on fresh feed, valid <18°API, 35–45 psi): coke = 1.6×CCR; gas = 7.8 + 0.144×CCR; naphtha = 11.29 + 0.343×CCR; gas oil by difference.",
+        "extra": ["Fluid coking burns ~20–25% of the coke for process heat (net coke 22.4 wt% in the same comparison); Flexicoking gasifies ~90%+ of it to low-Btu gas (net coke 2.3 wt%).", "Sulfur distribution: ~30% to gas, 30% to coke, rest in liquids; ~75% of feed nitrogen reports to coke (Table 25.9)."]
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Fired fuel", "value": "all process heat", "unit": "", "sub": "furnace supplies the full cracking duty" },
+          { "name": "Steam", "value": "drum stripping + strippers", "unit": "" },
+          { "name": "Decoking water", "value": "recycled", "unit": "", "sub": "high-pressure jet system" }
+        ],
+        "note": "Run at the lowest practical drum pressure to minimize low-value coke."
+      },
+      "hydrogen": { "role": "none", "notes": "No H2 consumed; the coker gas itself contains ~1.3 wt% H2 (Table 25.7)." },
+      "economics": {
+        "capex": {
+          "value": "≈$6,900/bpd",
+          "unit": "at 40,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 30.1 × Q^0.6 → $275M at 40 kbpd (delayed; fluid coking 21.7 × Q^0.7). 2019 USGC ISBL, gas plant included (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (coking factor 6).",
+        "drivers": "Drum pairs and handling systems; coke value (fuel vs anode vs needle) drives margins."
+      }
+    },
+    {
+      "id": "rhc",
+      "name": "Residue Hydroconversion",
+      "abbr": "RHC",
+      "category": "conversion",
+      "nelson_factor": 3.0,
+      "default_capacity": 35000,
+      "tags": ["H2 addition route", "ebullated / fixed bed"],
+      "purpose": "Thermally cracks residue under high hydrogen pressure over hydrotreating catalyst — higher liquid yield and sulfur removal than coking, at the price of heavy H2 consumption.",
+      "description": [
+        "Reactor choice follows feed metals: fixed bed to ~150 µg/g Ni+V, moving bed to 700, ebullated bed (LC-Fining, H-Oil) to 1,500, slurry bed above that (Table 26.1).",
+        "Conversion of >550°C residue ranges 50–70% (fixed) to 80–95% (slurry). Liquid products swell ~5 vol% over feed."
+      ],
+      "feed": {
+        "typical": ["Atmospheric residue", "Vacuum residue"],
+        "notes": "Metals limits are economic (catalyst replacement), not absolute; ebullated beds use up to 3× the catalyst per bbl of fixed beds."
+      },
+      "operating": {
+        "Temperature": "380–455°C (fixed/ebullated); slurry to 480°C",
+        "Pressure": "10–20 MPa (1,450–2,900 psi)",
+        "LHSV": "0.1–1.0 h⁻¹",
+        "H2-to-oil": "~1,000 Nm³/m³ (~5,600 scf/bbl) total, ~4:1 recycle:fresh",
+        "Catalyst": "NiMo/NiW sulfided, supported (ebullated <1 mm)"
+      },
+      "products": [
+        { "name": "Naphtha", "dest": "Naphtha hydrotreater" },
+        { "name": "Distillate", "dest": "Diesel blending / HDS polish" },
+        { "name": "Hydrotreated VGO", "dest": "FCC / hydrocracker feed" },
+        { "name": "Unconverted vacuum residue", "dest": "Fuel oil / coker" }
+      ],
+      "yields": {
+        "basis": "Fixed bed, Arabian atmospheric residue, 63% conversion of >550°C — Table 26.4, wt% of feed.",
+        "rows": [
+          { "product": "H2S + NH3", "value": 3.9, "unit": " wt%" },
+          { "product": "C1–C4 gas", "value": 2.1, "unit": " wt%" },
+          { "product": "Naphtha", "value": 3.5, "unit": " wt%" },
+          { "product": "Distillate", "value": 21.5, "unit": " wt%" },
+          { "product": "VGO", "value": 40.8, "unit": " wt%" },
+          { "product": "Vacuum residue", "value": 29.7, "unit": " wt%" }
+        ],
+        "note": "Ebullated-bed LC-Fining at intermediate severity gives ~105 vol% C4+ liquids (5% swell) at 51–56% conversion (Table 26.5).",
+        "extra": ["Two ebullated reactors in series with interstage stripping raise Athabasca vacuum-residue conversion from ~67% to ~77%."]
+      },
+      "utilities": {
+        "per": "per m³ of feed",
+        "rows": [
+          { "name": "Catalyst consumption", "value": "0.34–0.43", "unit": "kg/m³", "sub": "up to ~1 kg/m³ for bitumen feeds (≈1 wt%/day of inventory)" },
+          { "name": "Compression", "value": "recycle + makeup H2", "unit": "", "sub": "major power consumer; net exothermic reactors" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "925–1,310",
+        "unit": "scf/bbl (1.5–2.1 wt% of feed)",
+        "notes": "Measured consumption, Tables 26.4–26.5. Fresh H2 feed 675–1,900 scf/bbl covers consumption plus solution and purge losses."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$11,000/bpd",
+          "unit": "at 35,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 32.1 × Q^0.7 (residual-upgrading hydrocracking) → $387M at 35 kbpd. 2019 USGC ISBL (Table 6.7). The most capital-intensive conversion route per barrel."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (catalytic hydrorefining factor 3).",
+        "drivers": "High-pressure metallurgy, H2 supply, catalyst replacement rate."
+      }
+    },
+    {
+      "id": "fcc",
+      "name": "Fluid Catalytic Cracking",
+      "abbr": "FCC",
+      "category": "conversion",
+      "nelson_factor": 6.0,
+      "default_capacity": 50000,
+      "tags": ["gasoline machine", "heat-balanced via coke burn"],
+      "purpose": "Cracks vacuum gas oil (or atmospheric residue) over circulating zeolite catalyst into gasoline-range naphtha and light olefins; the coke burned off the catalyst supplies all the process heat.",
+      "description": [
+        "Feed meets 680–750°C regenerated catalyst at the riser bottom; cracking takes a few seconds at 475–510°C. Spent catalyst is steam-stripped and continuously regenerated at 620–845°C.",
+        "No hydrogen is used — carbon rejection happens as coke. Propylene and butenes feed alkylation, oligomerization or petrochemical sales; LCO joins the diesel pool after hydrotreating."
+      ],
+      "feed": {
+        "typical": ["Vacuum gas oil (350–550°C)", "Atmospheric residue (RFCC)"],
+        "notes": "Guideline limits: Ni+V ~10 µg/g, CCR 2.5–4 wt% (to 10 wt% with catalyst coolers), total N ≤800 µg/g, basic N ≤300 µg/g. Feed hydrotreating lifts naphtha/LCO yields and slashes product sulfur."
+      },
+      "operating": {
+        "Riser outlet": "475–510°C (885–950°F)",
+        "Regenerator": "620–845°C (1,150–1,550°F)",
+        "Pressure": "<300 kPa g (typ. 130–210 kPa)",
+        "Catalyst-to-oil": "5–16 wt/wt",
+        "Riser residence": "a few seconds, 10–20 m/s",
+        "Catalyst": "USY/REY zeolite + ZSM-5 additive, ~60–80 µm"
+      },
+      "products": [
+        { "name": "Dry gas (C2-)", "dest": "Fuel gas" },
+        { "name": "C3/C4 (propylene, butenes, iC4)", "dest": "Alkylation / oligomerization / petrochemicals" },
+        { "name": "FCC naphtha (RON 90–95)", "dest": "Gasoline pool (post-treat if high S)" },
+        { "name": "Light cycle oil", "dest": "Hydrotreater → diesel" },
+        { "name": "Decant oil / slurry", "dest": "Fuel oil, coker or carbon black feed" },
+        { "name": "Coke (burned)", "dest": "Process heat in regenerator" }
+      ],
+      "yields": {
+        "basis": "Gas-oil feed at ~78 vol% conversion, zeolitic catalyst — Table 27.1 (vol% except as noted).",
+        "rows": [
+          { "product": "Dry gas (C2-)", "value": 4.3, "unit": " wt%" },
+          { "product": "Propylene", "value": 10.9, "unit": " vol%" },
+          { "product": "Propane", "value": 2.2, "unit": " vol%" },
+          { "product": "Butenes", "value": 10.4, "unit": " vol%" },
+          { "product": "Isobutane", "value": 4.0, "unit": " vol%" },
+          { "product": "n-Butane", "value": 1.4, "unit": " vol%" },
+          { "product": "Naphtha", "value": 59.0, "unit": " vol%" },
+          { "product": "Light cycle oil", "value": 15.0, "unit": " vol%" },
+          { "product": "Heavy oil", "value": 7.0, "unit": " vol%" },
+          { "product": "Coke", "value": 5.0, "unit": " wt%" }
+        ],
+        "note": "Total liquids = 109.9 vol% of feed (~10% volume swell). Conversion = 100 − (LCO+HCO+DO), 220°C naphtha cut.",
+        "extra": ["Yield charts (Figs 27.10–27.18): conversion runs ~62–65 vol% for K=11.8 feeds up to ~88–90 for K=12.35; coke 4–6 wt% and dry gas 4–5.5 wt% at 75% conversion; C5+ gasoline ~51–65 vol% between 70–80% conversion; total liquids 102–115 vol%.", "Deep catalytic cracking variants reach 14–23 wt% propylene for petrochemical targets (Table 27.3)."]
+      },
+      "utilities": {
+        "per": "per m³ (bbl) of feed",
+        "rows": [
+          { "name": "Catalyst makeup", "value": "0.43–0.71 (0.15–0.25)", "unit": "kg/m³ (lb/bbl)" },
+          { "name": "Process heat", "value": "self-supplied", "unit": "", "sub": "coke burn; ~2/3 of coke heat goes to catalyst reheat" },
+          { "name": "Steam", "value": "lift, stripping, injection", "unit": "", "sub": "flue-gas waste-heat/CO boiler raises steam; power-recovery turbines can drive the air blower" }
+        ]
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen fed. Carbon rejection via coke burn instead." },
+      "economics": {
+        "capex": {
+          "value": "≈$4,300/bpd",
+          "unit": "at 50,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 30.4 × Q^0.5 → $215M at 50 kbpd, gas plant included. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (cat cracking factor 6).",
+        "drivers": "Reactor-regenerator structure, air blower/power recovery, catalyst makeup, additives."
+      }
+    },
+    {
+      "id": "hcu",
+      "name": "Hydrocracking",
+      "abbr": "HCU",
+      "category": "conversion",
+      "nelson_factor": 6.0,
+      "default_capacity": 40000,
+      "tags": ["max jet/diesel", "bifunctional catalyst"],
+      "purpose": "Cracks VGO under high hydrogen pressure over a bifunctional (metal + acid) catalyst into premium jet and diesel blendstock plus naphtha, with 18–30% volume swell.",
+      "description": [
+        "Combines hydrotreating and acid cracking in fixed trickle beds, one or two stages with cold H2 quench. Recycle of unconverted oil can take overall conversion to extinction.",
+        "Distillate-selective designs give kerosene smoke points of 23–32 mm and diesel cetane of 60–70 (Table 28.4) — the highest-quality middle distillates in the refinery. Heavy hydrocrackate naphtha (RON ~60) feeds the reformer."
+      ],
+      "feed": {
+        "typical": ["Vacuum gas oil", "Coker gas oil + FCC decant oil", "Deasphalted oil"],
+        "notes": "Recommended limits: metals ≤5 µg/g, asphaltenes ≤200 µg/g, CCR <1 wt%, N <0.1 wt%; hydrotreating is the usual pretreatment."
+      },
+      "operating": {
+        "Temperature": "350–440°C (start-of-run 350–385°C)",
+        "Pressure": "normally >10 MPa; range 5–20 MPa",
+        "LHSV": "0.2–2.0 h⁻¹",
+        "H2 circulation": "850–1,700 Nm³/m³ (5,000–10,000 scf/bbl)",
+        "Per-pass conversion": "50–70 vol% (selectivity falls above ~70%)",
+        "Catalyst": "sulfided NiMo/NiW or Pt/Pd on zeolite / silica-alumina"
+      },
+      "products": [
+        { "name": "Butanes & lighter", "dest": "Gas plant" },
+        { "name": "Light naphtha (RON ~84)", "dest": "Gasoline / isomerization" },
+        { "name": "Heavy naphtha (RON ~61)", "dest": "Catalytic reformer" },
+        { "name": "Kerosene (smoke point 23–32 mm)", "dest": "Jet fuel" },
+        { "name": "Gas oil (cetane 60–70)", "dest": "Diesel" },
+        { "name": "Unconverted oil", "dest": "Recycle / lube base oil / FCC" }
+      ],
+      "yields": {
+        "basis": "Max-distillate mode, mixed coker gas oil + FCC decant oil feed — Table 28.5, vol% of feed.",
+        "rows": [
+          { "product": "Butanes", "value": 5, "unit": " vol%" },
+          { "product": "Light naphtha", "value": 9, "unit": " vol%" },
+          { "product": "Heavy naphtha", "value": 20, "unit": " vol%" },
+          { "product": "Distillate", "value": 84, "unit": " vol%" }
+        ],
+        "note": "Liquid total 118 vol% (max-naphtha mode: 130 vol% — butanes 17, LN 32, HN 81). Volume swell 18–30%.",
+        "extra": ["Mild hydrocracking (5–8 MPa) converts 20–40% and yields up to 30% full-range diesel at 50–80% of the capital and operating cost of a full hydrocracker."]
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Compression power", "value": "makeup + recycle H2", "unit": "", "sub": "dominant utility; reactors are net exothermic" },
+          { "name": "Fired fuel", "value": "feed furnace", "unit": "", "sub": "offset by feed/effluent exchange" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "500–2,750",
+        "unit": "scf/bbl of feed",
+        "notes": "Chemical consumption from Fig. 28.5 as a function of feed API, K factor and naphtha yield; typical VGO operation ~1,200–2,000 scf/bbl, plus extra for sulfur and nitrogen. Circulation (5,000–10,000 scf/bbl) is separate."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$7,900/bpd",
+          "unit": "at 40,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 23.8 × Q^0.7 (distillate upgrading) → $315M at 40 kbpd, gas plant included. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (hydrocracking factor 6).",
+        "drivers": "High-pressure loop metallurgy, H2 plant backup, catalyst. H2 cost is the big operating item."
+      }
+    },
+    {
+      "id": "nht",
+      "name": "Naphtha Hydrotreating",
+      "abbr": "NHT",
+      "category": "treating",
+      "nelson_factor": 2.0,
+      "default_capacity": 30000,
+      "tags": ["reformer feed guard"],
+      "purpose": "Removes sulfur, nitrogen and olefins from straight-run and cracked naphtha to protect the reformer and isomerization catalysts.",
+      "description": [
+        "Catalytic hydrogenation over sulfided CoMo/NiMo on alumina. Boiling range is essentially unchanged — hydrotreating cleans the stream rather than converting it.",
+        "Every reformer is fed through one; coker and visbreaker naphthas (olefinic, unstable) also pass through before blending or reforming."
+      ],
+      "feed": {
+        "typical": ["Straight-run naphtha", "Coker / visbreaker / cracked naphtha"],
+        "notes": "Feed must be free of solids and salts."
+      },
+      "operating": {
+        "Temperature (SOR)": "260–300°C (500–570°F)",
+        "Pressure": "0.5–1 MPa (70–150 psi)",
+        "LHSV": "4–10 h⁻¹",
+        "H2-to-feed": "100 Nm³/m³ (≈560 scf/bbl) circulation",
+        "Catalyst": "CoMo or NiMo on γ-alumina"
+      },
+      "products": [
+        { "name": "Hydrotreated heavy naphtha", "dest": "Catalytic reformer" },
+        { "name": "Hydrotreated light naphtha", "dest": "Isomerization / gasoline" },
+        { "name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant" }
+      ],
+      "yields": {
+        "basis": "Hydrotreating does not change the boiling range; liquid yield ≈ 100%.",
+        "rows": [
+          { "product": "Treated naphtha", "value": 99, "unit": " vol% (≈)" }
+        ],
+        "note": "Deep HDS targets <10–15 µg/g sulfur in product (Ch. 29)."
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Fired fuel", "value": "feed preheat 260–370°C", "unit": "", "sub": "exothermic reactions can cover preheat after start-up" },
+          { "name": "Compression", "value": "H2 recycle", "unit": "" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "≈560",
+        "unit": "scf/bbl circulation (Table 29.2)",
+        "notes": "Chemical consumption is small for straight-run naphtha and not quantified in the book; it rises with olefin and aromatics content (cracked stocks)."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$1,100/bpd",
+          "unit": "at 30,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 6.1 × Q^0.5 (reformer-feed pretreat / naphtha desulfurization) → $33M at 30 kbpd. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (hydrotreating factor 2)."
+      }
+    },
+    {
+      "id": "khds",
+      "name": "Kerosene Hydrotreating",
+      "abbr": "KHT",
+      "category": "treating",
+      "nelson_factor": 2.0,
+      "default_capacity": 20000,
+      "tags": ["jet fuel quality"],
+      "purpose": "Desulfurizes and stabilizes the kerosene cut for jet-fuel blending.",
+      "description": [
+        "Mid-severity hydrotreating over CoMo/NiMo. Improves color, stability and corrosion properties while meeting jet sulfur specs; smoke point improves modestly through aromatics saturation at higher severity."
+      ],
+      "feed": {
+        "typical": ["Straight-run kerosene (165–270°C)"],
+        "notes": "Hydrocracker kerosene usually needs no further treatment."
+      },
+      "operating": {
+        "Temperature (SOR)": "300–340°C (570–640°F)",
+        "Pressure": "1.5–3 MPa (220–440 psi)",
+        "LHSV": "2–4 h⁻¹",
+        "H2-to-feed": "150 Nm³/m³ (≈850 scf/bbl) circulation",
+        "Catalyst": "CoMo / NiMo on γ-alumina"
+      },
+      "products": [
+        { "name": "Jet fuel / kerosene blendstock", "dest": "Jet pool" },
+        { "name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant" }
+      ],
+      "yields": {
+        "basis": "Boiling range essentially unchanged.",
+        "rows": [
+          { "product": "Treated kerosene", "value": 99, "unit": " vol% (≈)" }
+        ]
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Fired fuel + H2 compression", "value": "moderate", "unit": "", "sub": "exothermic; heats of reaction 60–260 kJ/mol by sulfur type (Ch. 29)" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "≈850",
+        "unit": "scf/bbl circulation (Table 29.2)",
+        "notes": "Chemical consumption depends on feed sulfur and aromatics saturation level."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$3,200/bpd",
+          "unit": "at 20,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 10.6 × Q^0.6 (kerosene/jet desulfurization) → $64M at 20 kbpd. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1."
+      }
+    },
+    {
+      "id": "dhds",
+      "name": "Distillate Hydrotreating (ULSD)",
+      "abbr": "DHT",
+      "category": "treating",
+      "nelson_factor": 2.0,
+      "default_capacity": 40000,
+      "tags": ["ultra-low-sulfur diesel"],
+      "purpose": "Deep hydrodesulfurization of straight-run and cracked distillates to ultra-low-sulfur diesel (<10–15 µg/g).",
+      "description": [
+        "Treats atmospheric gas oil plus cracked stocks (LCO, coker distillate). Deep HDS of the most refractory sulfur species sets the severity; LCO's 50–75 wt% aromatics make it the hardest component.",
+        "CoMo favors deep HDS with less H2; NiMo handles nitrogen and aromatics better."
+      ],
+      "feed": {
+        "typical": ["Atmospheric gas oil / distillate", "FCC light cycle oil", "Coker distillate"],
+        "notes": "More cracked stock in the blend → higher H2 consumption and pressure."
+      },
+      "operating": {
+        "Temperature (SOR)": "320–350°C (610–660°F)",
+        "Pressure": "1.5–4 MPa (220–580 psi)",
+        "LHSV": "1–3 h⁻¹",
+        "H2-to-feed": "150–300 Nm³/m³ (850–1,700 scf/bbl) circulation",
+        "Catalyst": "CoMo (deep HDS) / NiMo (HDN, HDA)"
+      },
+      "products": [
+        { "name": "Ultra-low-sulfur diesel", "dest": "Diesel pool" },
+        { "name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant" },
+        { "name": "Light ends (minor)", "dest": "Gas plant" }
+      ],
+      "yields": {
+        "basis": "Boiling range essentially unchanged; small volume gain from aromatics saturation.",
+        "rows": [
+          { "product": "ULSD product", "value": 99, "unit": " vol% (≈)" }
+        ],
+        "note": "Product sulfur target <10–15 µg/g (Ch. 29)."
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Fired fuel", "value": "feed preheat", "unit": "" },
+          { "name": "Compression power", "value": "recycle H2", "unit": "", "sub": "rises steeply with cracked-stock fraction" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "850–1,700",
+        "unit": "scf/bbl circulation (Table 29.2)",
+        "notes": "VGO pretreat severity runs 1,700–2,800 scf/bbl circulation at 4–7 MPa. Chemical consumption depends on sulfur, nitrogen and aromatics levels."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$2,400/bpd",
+          "unit": "at 40,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 10.6 × Q^0.6 (distillate desulfurization) → $97M at 40 kbpd. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1."
+      }
+    },
+    {
+      "id": "isom",
+      "name": "C5/C6 Isomerization",
+      "abbr": "ISOM",
+      "category": "upgrading",
+      "nelson_factor": 15.0,
+      "default_capacity": 10000,
+      "tags": ["octane from light naphtha", "benzene management"],
+      "purpose": "Converts low-octane light straight-run naphtha into branched isomerate, lifting octane 10–20 numbers.",
+      "description": [
+        "Pt on chlorided alumina (most active, 130–150°C), sulfated zirconia or mordenite zeolite catalysts; equilibrium favors branching at low temperature. Butane isomerization (nC4→iC4) feeds alkylation.",
+        "Once-through RON is 79–84; recycling unconverted n-paraffins (deisohexanizer, mol-sieve) lifts it to 87–93, up to 94."
+      ],
+      "feed": {
+        "typical": ["Light straight-run naphtha (C5–80°C, RON 60–70)", "n-Butane (for iC4)"],
+        "notes": "Chlorided catalyst tolerates essentially zero sulfur and water; zeolite tolerates up to 200 µg/g of each (Table 30.1)."
+      },
+      "operating": {
+        "Pt/Cl-alumina": "130–150°C, 1.5–3.5 MPa",
+        "Sulfated zirconia": "180–210°C",
+        "Pt/mordenite": "250–280°C",
+        "LHSV": "1–3 h⁻¹",
+        "H2:HC": "0.05–2 mol/mol (once-through possible)"
+      },
+      "products": [
+        { "name": "Isomerate (RON 79–84 OT; 87–93 w/ recycle)", "dest": "Gasoline pool" },
+        { "name": "Isobutane", "dest": "Alkylation unit" },
+        { "name": "Light gas (1–4 wt%)", "dest": "Fuel gas" }
+      ],
+      "yields": {
+        "basis": "Light-naphtha hydroisomerization (Ch. 30).",
+        "rows": [
+          { "product": "Liquid isomerate", "value": 96, "unit": " vol% (≥)" },
+          { "product": "Light gas", "value": 2.5, "unit": " wt% (1–4)" }
+        ],
+        "note": "Octane gain 10–20 numbers. Once-through RON 79–84 by catalyst; recycle schemes reach 87–94."
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Heat input", "value": "medium-pressure steam sufficient", "unit": "", "sub": "for the low-temperature chlorided-alumina route" },
+          { "name": "Organochloride injection", "value": "continuous", "unit": "", "sub": "chlorided catalyst only; mildly exothermic reactions (5–19 kJ/mol)" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "minor",
+        "unit": "H2:HC 0.05–2 mol/mol",
+        "notes": "Isomerization itself consumes no H2; small losses to hydrocracking, benzene saturation and C7+ in feed."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$3,000/bpd",
+          "unit": "at 10,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 7.6 × Q^0.6 (C5/C6 recycle; once-through 11.8 × Q^0.5) → $30M at 10 kbpd. 2019 USGC ISBL (Table 6.7). Omitting the H2 recycle loop is a meaningful capital saving."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1.",
+        "drivers": "The OGJ factor jumped from 3 to 15 in 1998 — likely reflecting the shift from once-through to full-recycle designs (small units, high cost per bpd)."
+      }
+    },
+    {
+      "id": "ref",
+      "name": "Catalytic Reforming",
+      "abbr": "REF",
+      "category": "upgrading",
+      "nelson_factor": 5.0,
+      "default_capacity": 30000,
+      "tags": ["octane + hydrogen producer", "aromatics source"],
+      "purpose": "Converts low-octane heavy naphtha into high-octane aromatic reformate — and is the refinery's main internal hydrogen producer.",
+      "description": [
+        "Dehydrogenation and dehydrocyclization over Pt (PtRe semiregen, PtSn CCR) on chlorided alumina, in 3–4 adiabatic reactors with interheaters — strongly endothermic.",
+        "Continuous catalyst regeneration (CCR) designs run at 0.3–1 MPa and reach RON 100–102; semiregenerative units run 1.2–2 MPa at RON 91–98. About a third of world reformer capacity feeds aromatics (BTX) complexes."
+      ],
+      "feed": {
+        "typical": ["Hydrotreated heavy naphtha (82–190°C)", "Heavy hydrocrackate"],
+        "notes": "Feed quality index N+2A (naphthenes + 2×aromatics vol%): 'rich' is >70. C6 is minimized (benzene); >204°C material cokes."
+      },
+      "operating": {
+        "Temperature": "480–550°C (900–1,025°F)",
+        "Pressure": "CCR 0.3–1.0 MPa; semiregen 1.2–2.0 MPa",
+        "H2:HC": "2 (CCR) to 4–8 (semiregen) mol/mol",
+        "LHSV": "1–3 h⁻¹",
+        "Regeneration": "CCR catalyst loop 5–7 days; semiregen every ~12 months",
+        "Catalyst": "Pt 0.2–0.6 wt% + Re or Sn, chlorided alumina"
+      },
+      "products": [
+        { "name": "Reformate (RON 90–102, 45–60% aromatics)", "dest": "Gasoline pool / BTX extraction" },
+        { "name": "Hydrogen-rich net gas", "dest": "Hydrotreaters & hydrocracker" },
+        { "name": "LPG (C3/C4)", "dest": "Gas plant" },
+        { "name": "Dry gas (C1/C2)", "dest": "Fuel gas" }
+      ],
+      "yields": {
+        "basis": "Generic yield charts, N+2A = 80 feed at RON 95 (Figs 31.9–31.12).",
+        "rows": [
+          { "product": "C5+ reformate", "value": 87, "unit": " vol%" },
+          { "product": "Total C4 (41.5% iC4)", "value": 5, "unit": " vol%" },
+          { "product": "C3 + dry gas", "value": 4, "unit": " wt% (≈)" },
+          { "product": "Hydrogen", "value": 2.3, "unit": " wt%" }
+        ],
+        "note": "C5+ yield falls as severity rises: ~91→84 vol% over RON 90→100 for a rich (N+2A 80) feed; a lean N+2A 40 feed gives ~82→75 vol%. H2 byproduct spans 1–4 wt% of feed.",
+        "extra": ["2.3 wt% H2 on a 0.75-SG naphtha is roughly 1,000–1,100 scf/bbl of feed.", "Reformate composition: 45–60 vol% aromatics, 30–50% paraffins, ≤3% naphthenes (Table 31.1)."]
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Fired fuel", "value": "heater before every reactor", "unit": "", "sub": "strongly endothermic — among the largest fuel users after the crude unit" },
+          { "name": "Steam / hot oil", "value": "stabilizer reboil", "unit": "" }
+        ]
+      },
+      "hydrogen": {
+        "role": "producer",
+        "value": "1–4 wt% of feed (≈500–1,800 scf/bbl)",
+        "unit": "net H2 byproduct (Fig. 31.12)",
+        "notes": "The refinery's primary internal H2 source; purity and quantity fall at higher reformate yield (lower severity)."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$3,850/bpd",
+          "unit": "at 30,000 bpd (CCR, ISBL)",
+          "notes": "Cost ($M) = 15.0 × Q^0.6 (CCR) → $115M at 30 kbpd; semiregenerative 9.8 × Q^0.6 → $75M. 2019 USGC ISBL, gas plant included (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (reforming factor 5).",
+        "drivers": "CCR costs more up front but runs at lower pressure/recycle — possibly lower operating cost."
+      }
+    },
+    {
+      "id": "alky",
+      "name": "Alkylation",
+      "abbr": "ALKY",
+      "category": "upgrading",
+      "nelson_factor": 10.0,
+      "default_capacity": 10000,
+      "tags": ["premium gasoline", "HF or H2SO4"],
+      "purpose": "Reacts isobutane with FCC propylene/butenes over liquid acid to make high-octane, low-RVP paraffinic alkylate.",
+      "description": [
+        "Two commercial liquid-acid routes: HF (15–45°C, cooling water) and H2SO4 (0–15°C, refrigeration). Alkylate is the premium gasoline blendstock: RON 94–99, MON 88–94, RVP only 3–4 psi, zero aromatics and olefins.",
+        "HF carries severe safety constraints near populated areas; H2SO4 units ship large volumes of spent acid for regeneration. The first solid-acid unit was commissioned in 2015."
+      ],
+      "feed": {
+        "typical": ["C3/C4 olefins from FCC & coker", "Isobutane (from isom, hydrocracker, gas plant)"],
+        "notes": "Diolefins, water, oxygenates and sulfur poison the acid; HF feed must be dried to a few ppm water. Isobutane-to-olefin ratio 5–15 on reactor charge."
+      },
+      "operating": {
+        "HF process": "15–45°C, acid 80–95 wt%, I/O 10–15",
+        "H2SO4 process": "0–15°C (refrigerated), acid 88–95 wt%, I/O 5–8",
+        "Residence time": "8–30 min",
+        "Pressure": "HF ~0.8–0.9 MPa g; Stratco 310–420 kPa g"
+      },
+      "products": [
+        { "name": "Alkylate (RON 94–99, MON 88–94)", "dest": "Gasoline pool" },
+        { "name": "Propane / n-butane", "dest": "LPG sales / blending" },
+        { "name": "Recycle isobutane", "dest": "Back to reactor" }
+      ],
+      "yields": {
+        "basis": "Per 100 vol of olefin feed (Tables 32.3–32.4).",
+        "rows": [
+          { "product": "Alkylate from butenes", "value": 174, "unit": " vol% (170–178)" },
+          { "product": "Alkylate from propylene", "value": 175, "unit": " vol% (171–178)" },
+          { "product": "iC4 consumed (butenes)", "value": 114, "unit": " vol% (110–117)" },
+          { "product": "iC4 consumed (propylene)", "value": 126, "unit": " vol% (119–133)" }
+        ],
+        "note": "Butene feed gives the best octane (RON 94–98 H2SO4, 96 HF); propylene feed 89–93.",
+        "extra": ["Theoretical maxima (Table 32.2): butenes → 172 vol% alkylate with 112 vol% iC4; propylene → 181 with 128."]
+      },
+      "utilities": {
+        "per": "per bbl of alkylate",
+        "rows": [
+          { "name": "H2SO4 makeup (butenes)", "value": "13–25", "unit": "lb/bbl", "sub": "propylene feed 34–42 lb/bbl; based on 98.5% acid replacement (Table 32.4)" },
+          { "name": "HF makeup", "value": "≈0.82", "unit": "kg/t alkylate", "sub": "about 1% of H2SO4 consumption" },
+          { "name": "Refrigeration power", "value": "H2SO4 route", "unit": "", "sub": "HF route uses cooling water instead" }
+        ]
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen in the liquid-acid processes." },
+      "economics": {
+        "capex": {
+          "value": "≈$6,000/bpd",
+          "unit": "at 10,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 15.0 × Q^0.6 (sulfuric) → $60M at 10 kbpd. 2019 USGC ISBL (Table 6.7). Highest Nelson factor (10) of the mainstream fuel units."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (alkylation factor 10).",
+        "drivers": "Acid consumption/regeneration logistics (H2SO4) or safety mitigation (HF); refrigeration power."
+      }
+    },
+    {
+      "id": "poly",
+      "name": "Olefin Oligomerization",
+      "abbr": "POLY",
+      "category": "upgrading",
+      "nelson_factor": 10.0,
+      "default_capacity": 8000,
+      "tags": ["polymer gasoline", "no isobutane needed"],
+      "purpose": "Oligomerizes C3/C4 olefins over solid phosphoric acid into olefinic 'polymer gasoline' (and jet/diesel at higher pressure).",
+      "description": [
+        "The historical alternative to alkylation: it needs no isobutane but consumes more olefin per barrel of product and gives an olefinic, lower-MON gasoline. Largely displaced by alkylation, still used where iC4 is short.",
+        "Catalysts: solid phosphoric acid (SPA), acidic resins, zeolites (H-ZSM-5), nickel organometallics (Dimersol). Higher pressure shifts selectivity toward distillate."
+      ],
+      "feed": {
+        "typical": ["C3/C4 olefins from FCC and coker"],
+        "notes": "Watch water, H2S (mercaptans), basic nitrogen, CO; ethylene needs hotter operation."
+      },
+      "operating": {
+        "SPA": "150–180°C (to 210°C with ethylene)",
+        "Acidic resin / Ni complex": "50–100°C",
+        "Zeolites": ">200°C",
+        "LHSV": "0.5–2 h⁻¹",
+        "Bed ΔT": "held ≤40°C by quench; ~85 kJ/mol exotherm"
+      },
+      "products": [
+        { "name": "Polymer naphtha (RON 94–97, MON 81–85)", "dest": "Gasoline pool" },
+        { "name": "Jet / distillate oligomers", "dest": "Hydrogenate before blending" },
+        { "name": "Unreacted C3/C4", "dest": "LPG" }
+      ],
+      "yields": {
+        "basis": "SPA, C3–C5 olefin feed (Ch. 33).",
+        "rows": [
+          { "product": "Olefin conversion", "value": 97, "unit": " % (near complete)" }
+        ],
+        "note": "No yield table printed. Naphtha octane by catalyst and feed: nonhydrogenated SPA C3–C5 RON 94–97 / MON 81–85; hydrogenated iC4=-rich resin product reaches RON 99–101.",
+        "extra": ["Hydrogenated H-ZSM-5 distillate reaches cetane 51–56; silica-alumina distillate only 28–30."]
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Quench / cooling", "value": "exotherm ~85 kJ/mol", "unit": "" },
+          { "name": "Water co-feed (SPA)", "value": "a few hundred ppm", "unit": "", "sub": "maintains acid hydration" }
+        ]
+      },
+      "hydrogen": { "role": "none", "notes": "None in the reaction; downstream hydrogenation of jet/diesel oligomers needs H2 (not quantified)." },
+      "economics": {
+        "capex": {
+          "value": "≈$4,200/bpd",
+          "unit": "at 8,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 11.8 × Q^0.5 (polymerization/dimerization) → $33M at 8 kbpd. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (polymerization factor 10).",
+        "drivers": "Light olefins are often worth more as petrochemicals than as polymer gasoline."
+      }
+    },
+    {
+      "id": "ether",
+      "name": "Etherification (MTBE/ETBE/TAME)",
+      "abbr": "ETH",
+      "category": "upgrading",
+      "nelson_factor": 10.0,
+      "default_capacity": 4000,
+      "tags": ["oxygenates", "banned in parts of US"],
+      "purpose": "Reacts methanol or ethanol with isobutylene (or isoamylenes) over acidic resin to make high-octane ether blendstock.",
+      "description": [
+        "MTBE blending RON is 109 with only 8 psi blending RVP. U.S. production peaked in 1998 and MTBE was subsequently banned in California and other states over groundwater concerns; it remains in wide use globally.",
+        "Linear olefins are unreactive, so the C4 raffinate passes through to alkylation almost isobutylene-free."
+      ],
+      "feed": {
+        "typical": ["FCC C4 cut (isobutylene)", "FCC C5 isoamylenes (TAME)", "Purchased methanol/ethanol"],
+        "notes": "Avoid basic compounds and cations; limit water and diolefins. Methanol:isobutene 1.1–1.2 molar."
+      },
+      "operating": {
+        "Reactor 1": "50–90°C (120–200°F)",
+        "Reactor 2": "40–60°C (105–140°F)",
+        "Pressure": "0.7–2 MPa, liquid phase",
+        "Space velocity": "4–6 h⁻¹",
+        "Catalyst": "sulfonated polystyrene resin (Amberlyst 15), max ~90°C"
+      },
+      "products": [
+        { "name": "MTBE / ETBE / TAME", "dest": "Gasoline pool (blending RON 105–110)" },
+        { "name": "C4 raffinate", "dest": "Alkylation" }
+      ],
+      "yields": {
+        "basis": "Stoichiometric volumes per vol of olefin (Table 34.1).",
+        "rows": [
+          { "product": "MTBE (0.43 vol MeOH used)", "value": 1.26, "unit": " vol/vol" },
+          { "product": "ETBE (0.62 vol EtOH)", "value": 1.45, "unit": " vol/vol" },
+          { "product": "TAME (0.38 vol MeOH)", "value": 1.24, "unit": " vol/vol" }
+        ],
+        "note": "Olefin conversion >99% across two stages; ether selectivity >99%. Volume shrinkage 12% (MTBE) / 10% (TAME) vs combined reactants."
+      },
+      "utilities": {
+        "per": "per unit of product",
+        "rows": [
+          { "name": "Steam", "value": "column reboilers", "unit": "", "sub": "reaction exotherm 35–40 kJ/mol (MTBE)" }
+        ]
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen involved." },
+      "economics": {
+        "capex": {
+          "value": "≈$5,600/bpd",
+          "unit": "at 4,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 11.1 × Q^0.5 (oxygenates) → $22M at 4 kbpd. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (oxygenates factor 10)."
+      }
+    },
+    {
+      "id": "h2",
+      "name": "Hydrogen Plant (SMR)",
+      "abbr": "H2",
+      "category": "support",
+      "nelson_factor": null,
+      "default_capacity": 0,
+      "tags": ["steam methane reforming", "feeds hydroprocessing"],
+      "purpose": "Makes up the hydrogen balance beyond the reformer's byproduct, feeding hydrotreaters, hydrocracker and residue hydroconversion.",
+      "description": [
+        "Steam methane reforming: desulfurized natural gas + steam over nickel at 700–950°C reformer outlet, then water-gas shift and purification. CH4 + H2O ⇌ CO + 3H2 (endothermic, +206 kJ/mol); CO + H2O ⇌ CO2 + H2.",
+        "PSA is chosen for >95 mol% purity; cryogenic separation above ~25,000 m³/h; membrane/diffusion for small streams."
+      ],
+      "feed": {
+        "typical": ["Desulfurized natural gas + steam", "Light refinery gas / naphtha (alternate)"],
+        "notes": "The nickel catalyst is sulfur-sensitive; feed is desulfurized first."
+      },
+      "operating": {
+        "Reformer inlet / outlet": "450–650°C / 700–950°C",
+        "Catalyst": "NiO 25–40% on MgO/MgAl2O4",
+        "LT shift": "185–225°C, Cu/ZnO/Al2O3",
+        "CO2 removal": "amine or hot K2CO3 wash",
+        "Purification": "PSA (>95 mol%), methanation 370–430°C"
+      },
+      "products": [
+        { "name": "Makeup hydrogen", "dest": "Hydrocracker, hydrotreaters, residue hydroconversion" },
+        { "name": "CO2 / flue gas", "dest": "Vent or capture" }
+      ],
+      "yields": {
+        "basis": "Stoichiometry: up to 4 mol H2 per mol CH4 (reforming + shift).",
+        "rows": [
+          { "product": "H2 per CH4 (theoretical)", "value": 4, "unit": " mol/mol" }
+        ],
+        "note": "The book gives reactions, not per-unit yields; fuel + feed natural gas dominate operating cost."
+      },
+      "utilities": {
+        "per": "per unit of H2",
+        "rows": [
+          { "name": "Natural gas", "value": "feed + furnace fuel", "unit": "", "sub": "endothermic reformer duty supplied by firing" },
+          { "name": "Steam export", "value": "waste-heat recovery", "unit": "", "sub": "typically a net steam exporter" }
+        ]
+      },
+      "hydrogen": {
+        "role": "producer",
+        "value": "unit capacity in MMscfd",
+        "unit": "e.g. a 100-MMscfd SMR",
+        "notes": "Capacity is counted in million scf/day, not bpd — the OGJ complexity factor for hydrogen is 1.0 per MMcfd, so it is left out of the bpd-based index computed here."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$65M",
+          "unit": "for 100 MMscfd (ISBL)",
+          "notes": "Cost ($M) = 4.1 × Q^0.6, Q in MMcfd (steam methane reforming); PSA/membrane purification 2.4 × Q^0.6. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1."
+      }
+    },
+    {
+      "id": "gasplant",
+      "name": "Gas Plant (Sat Gas)",
+      "abbr": "GAS",
+      "category": "support",
+      "nelson_factor": null,
+      "default_capacity": 0,
+      "tags": ["LPG recovery"],
+      "purpose": "Recovers C3/C4 LPG and light naphtha from refinery gases and sends desulfurized dry gas to fuel.",
+      "description": [
+        "Absorber-deethanizer plus debutanizer trains process gas from the crude unit, coker, FCC, reformer and hydrocracker. Dedicated gas plants for the cracking units are usually costed inside those units (Table 6.7 note)."
+      ],
+      "feed": {
+        "typical": ["Overhead gas from CDU, coker, FCC, reformer, hydrocracker"]
+      },
+      "operating": {
+        "Absorber pressure": "≈1.4 MPa g (200 psi)",
+        "Absorber-deethanizer": "20–24 + 16–20 trays",
+        "Debutanizer": "850–1,050 kPa g, 26–30 trays"
+      },
+      "products": [
+        { "name": "C3 / C4 LPG (mol-sieve treated)", "dest": "Sales / alkylation / isom" },
+        { "name": "C5–C6 light naphtha", "dest": "Isomerization / gasoline" },
+        { "name": "Dry gas (C1/C2)", "dest": "Amine treating → fuel gas / H2 plant feed" }
+      ],
+      "yields": {
+        "basis": "Recovery efficiencies (Ch. 36).",
+        "rows": [
+          { "product": "C3 recovery", "value": 87.5, "unit": " % (85–90)" },
+          { "product": "C4+ recovery", "value": 99, "unit": " % (≈all)" }
+        ]
+      },
+      "utilities": {
+        "per": "per unit of gas",
+        "rows": [
+          { "name": "Lean-oil circulation + reboil", "value": "not quantified", "unit": "" }
+        ]
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen involved." },
+      "economics": {
+        "capex": {
+          "value": "K = 2.4–7.2",
+          "unit": "by richness (gal/Mscf)",
+          "notes": "Cost ($M) = K × Q^0.6 with K = 2.4 (1 gal/Mscf), 5.4 (10), 7.2 (20). Gas plants attached to coking/cracking/reforming/hydrocracking are included in those units' costs (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Table 6.7."
+      }
+    },
+    {
+      "id": "amine",
+      "name": "Amine Treating",
+      "abbr": "AMN",
+      "category": "support",
+      "nelson_factor": null,
+      "default_capacity": 0,
+      "tags": ["acid gas removal"],
+      "purpose": "Scrubs H2S (and CO2) from refinery gases with aqueous amine, concentrating the sulfur into acid gas for the Claus plant.",
+      "description": [
+        "DEA at 15–30 wt% is the most widely used solvent; MDEA absorbs less CO2 and so delivers a richer H2S acid gas to the sulfur plant."
+      ],
+      "feed": {
+        "typical": ["Sour dry gas and off-gas from hydrotreaters, hydrocracker, coker, FCC"]
+      },
+      "operating": {
+        "Absorber / still": "≈20–24 trays each",
+        "Solvent": "DEA 15–30 wt% (or MDEA)",
+        "Circulation": "0.15–0.40 gal solution per cf of acid gas absorbed"
+      },
+      "products": [
+        { "name": "Sweet gas (<4 ppmv H2S)", "dest": "Fuel gas system" },
+        { "name": "Acid gas (H2S-rich)", "dest": "Sulfur recovery unit" }
+      ],
+      "yields": {
+        "basis": "Treated-gas specification (Ch. 36).",
+        "rows": [
+          { "product": "H2S in treated gas", "value": 4, "unit": " ppmv (<)" },
+          { "product": "CO2 in treated gas", "value": 1.5, "unit": " vol% (<)" }
+        ]
+      },
+      "utilities": {
+        "per": "per gal of circulating solution",
+        "rows": [
+          { "name": "Reboiler duty", "value": "600–1,200", "unit": "Btu/gal", "sub": "170–335 MJ/m³ of solution" }
+        ],
+        "note": "High circulation cuts corrosion but raises investment and utilities."
+      },
+      "hydrogen": { "role": "none", "notes": "No hydrogen involved." },
+      "economics": {
+        "capex": {
+          "value": "not published",
+          "unit": "in Table 6.7",
+          "notes": "No separate cost function or complexity factor; normally part of the sulfur block scope."
+        },
+        "basis": "Kaiser et al., 6th ed., Ch. 36."
+      }
+    },
+    {
+      "id": "sru",
+      "name": "Sulfur Recovery (Claus + TGT)",
+      "abbr": "SRU",
+      "category": "support",
+      "nelson_factor": null,
+      "default_capacity": 0,
+      "tags": ["environmental unit"],
+      "purpose": "Converts H2S from amine regeneration into elemental sulfur; a tail-gas unit lifts total recovery above 99%.",
+      "description": [
+        "Claus chemistry: a third of the H2S is burned to SO2, which reacts with the rest to sulfur over alumina in (usually) three converter stages. Straight Claus tops out near 96% recovery; regulations demand ~99%+, hence SCOT-type tail-gas hydrogenation/amine recycle."
+      ],
+      "feed": {
+        "typical": ["Acid gas (≥50% H2S) from amine and sour-water strippers"],
+        "notes": "NH3 must be destroyed in the burner; COS/CS2 are not fully converted."
+      },
+      "operating": {
+        "Burner air": "1/3 of stoichiometric",
+        "Converter inlet": "220–245°C, γ-alumina, typically 3 stages",
+        "Condensers": "kept above sulfur melting point (115.2°C)",
+        "Tail gas (SCOT)": "250–300°C hydrogenation, 50–400 ppmv H2S at absorber exit"
+      },
+      "products": [
+        { "name": "Elemental sulfur (liquid)", "dest": "Sales (fertilizer feedstock)" },
+        { "name": "Treated tail gas", "dest": "Incinerator / stack" },
+        { "name": "HP/LP steam", "dest": "Waste-heat recovery export" }
+      ],
+      "yields": {
+        "basis": "Sulfur recovery efficiency (Ch. 36).",
+        "rows": [
+          { "product": "Claus only (3 stages)", "value": 96, "unit": " % (≤)" },
+          { "product": "With tail-gas treatment", "value": 99.5, "unit": " % (≥99)" }
+        ]
+      },
+      "utilities": {
+        "per": "per unit of sulfur",
+        "rows": [
+          { "name": "Steam export", "value": "waste-heat boiler", "unit": "", "sub": "exothermic process; SCOT consumes a small amount of H2" }
+        ]
+      },
+      "hydrogen": { "role": "consumer", "value": "small (SCOT)", "unit": "tail-gas hydrogenation", "notes": "Only the tail-gas section uses a relatively small quantity of H2 or CO+H2." },
+      "economics": {
+        "capex": {
+          "value": "≈$29M",
+          "unit": "for 200 long tons/day (ISBL)",
+          "notes": "Cost ($M) = 3.5 × Q^0.4, Q in long tons/day of sulfur. 2019 USGC ISBL (Table 6.7). Capacity is in LTD, not bpd, so it carries no bpd complexity factor."
+        },
+        "basis": "Kaiser et al., 6th ed., Table 6.7."
+      }
+    }
+  ]
+}

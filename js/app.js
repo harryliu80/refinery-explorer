@@ -1,0 +1,120 @@
+// App shell: routing + data loading
+import { renderProcess } from './process.js';
+import { renderFlowsheet } from './flowsheet.js';
+
+let DATA = null;
+
+export async function getData() {
+  if (DATA) return DATA;
+  const res = await fetch('data/processes.json', { cache: 'no-store' });
+  DATA = await res.json();
+  return DATA;
+}
+
+export const CAT_COLORS = {
+  separation: 'var(--cat-separation)',
+  conversion: 'var(--cat-conversion)',
+  upgrading: 'var(--cat-upgrading)',
+  treating: 'var(--cat-treating)',
+  support: 'var(--cat-support)',
+};
+
+export function abbrTile(p, extraClass = '') {
+  return `<span class="proc-abbr ${extraClass}" style="background:${CAT_COLORS[p.category] || 'var(--cat-support)'}">${p.abbr}</span>`;
+}
+
+const view = document.getElementById('view');
+const titleEl = document.getElementById('appbarTitle');
+
+function setNav(name) {
+  document.querySelectorAll('.nav-item').forEach(a => {
+    a.classList.toggle('active', a.dataset.nav === name);
+  });
+}
+
+async function renderHome() {
+  const data = await getData();
+  titleEl.textContent = 'Refinery Process Explorer';
+  view.className = 'view';
+  setNav('home');
+
+  const cats = data.categories;
+  let html = '';
+  for (const cat of cats) {
+    const procs = data.processes.filter(p => p.category === cat.id);
+    if (!procs.length) continue;
+    html += `<h2 class="section">${cat.name}</h2><div class="proc-grid">`;
+    for (const p of procs) {
+      html += `
+        <a class="proc-card" href="#/process/${p.id}">
+          ${abbrTile(p)}
+          <div class="proc-card-body">
+            <div class="proc-card-name">${p.name}</div>
+            <div class="proc-card-purpose">${p.purpose}</div>
+          </div>
+          <div class="proc-card-nci">
+            <span class="nci-value">${p.nelson_factor ?? '–'}</span>
+            <span class="nci-badge">NCI</span>
+          </div>
+        </a>`;
+    }
+    html += `</div>`;
+  }
+  view.innerHTML = html;
+  window.scrollTo(0, 0);
+}
+
+async function renderAbout() {
+  const data = await getData();
+  titleEl.textContent = 'About';
+  view.className = 'view about';
+  setNav('about');
+  view.innerHTML = `
+    <div class="card">
+      <h3>Data source</h3>
+      <p>${data.meta.source}</p>
+      <p class="note">${data.meta.cost_basis}</p>
+    </div>
+    <div class="card">
+      <h3>Nelson Complexity Index</h3>
+      <p>Each process carries a Nelson complexity factor: its capital cost intensity relative to
+      atmospheric crude distillation (factor = 1.0). A refinery's complexity index is the
+      capacity-weighted sum of the factors of all its units divided by crude distillation capacity.
+      Simple hydroskimming refineries score ~2&ndash;4; deep-conversion coking refineries score 9&ndash;13+.</p>
+      <p class="note">Build a configuration in the Flowsheet tab and the complexity index is computed live from the unit capacities you enter.</p>
+    </div>
+    <div class="card">
+      <h3>How to use</h3>
+      <p>1. Browse each process: feed, product yields, utility consumption, hydrogen balance, operating cost and investment.</p>
+      <p>2. In the Flowsheet tab, add process blocks, drag them into place, then tap an outlet port followed by an inlet port to connect units into a refinery scheme.</p>
+      <p>3. Tap a block to set its capacity and watch the overall Nelson Complexity Index update.</p>
+    </div>`;
+  window.scrollTo(0, 0);
+}
+
+async function route() {
+  const hash = location.hash || '#/';
+  const data = await getData();
+
+  if (hash.startsWith('#/process/')) {
+    const id = hash.split('/')[2];
+    const p = data.processes.find(x => x.id === id);
+    if (p) {
+      setNav('home');
+      view.className = 'view';
+      renderProcess(view, titleEl, p, data);
+      return;
+    }
+  }
+  if (hash.startsWith('#/flowsheet')) {
+    setNav('flowsheet');
+    view.className = 'view fullbleed';
+    renderFlowsheet(view, titleEl, data);
+    return;
+  }
+  if (hash.startsWith('#/about')) { renderAbout(); return; }
+  renderHome();
+}
+
+window.addEventListener('hashchange', route);
+route();
