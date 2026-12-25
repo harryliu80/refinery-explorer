@@ -77,6 +77,17 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
     item.ron = item.q?.ron ?? item.ron0;
   }
 
+  /* residue streams that are piped on to a unit, to explain an empty fuel oil pool */
+  const residues = [];
+  for (const b of blocks) {
+    for (const pr of procById(b.pid).products) {
+      if (!bal.flows[`${b.uid}|${pr.short}`]?.v || STREAMS[`${b.pid}|${pr.short}`]?.[0] !== 'fueloil') continue;
+      const to = edges.filter(e => e.from === b.uid && e.s === pr.short)
+        .map(e => `${procById(byUid.get(e.to).pid).abbr} ${Math.round(e.share ?? 100)}%`);
+      if (to.length) residues.push(`${procById(b.pid).abbr} · ${pr.short} → ${to.join(', ')}`);
+    }
+  }
+
   /* feedstocks: crude, plus anything fed to a unit from outside the canvas */
   const feeds = new Map();
   for (const b of blocks) {
@@ -154,7 +165,7 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
   const energy = energyBalance({ blocks, procById, bal, blend, feeds: feedList, sulfur });
 
   return {
-    blend, hydrogen, sulfur, energy, hasCrude: !!crude,
+    blend, hydrogen, sulfur, energy, residues, hasCrude: !!crude,
     mass: { feeds: feedList, products: blend, inT, outT, diffT: inT - outT, liquidIn, liquidOut,
       crudeBpd: total(feedList.filter(f => f.crude), 'bpd') },
   };
@@ -168,10 +179,17 @@ const dec = v => v >= 100 ? int(v) : v.toFixed(1);
 const dec2 = v => Math.abs(v) >= 100 ? int(v) : v.toFixed(1);
 const pct = (v, of) => of ? (v / of * 100).toFixed(1) + '%' : '–';
 
+// why there is no fuel oil, and how to get some
+function noFuelOil(s) {
+  if (!s.residues.length) return '<p class="sheet-sub">No residue stream on the flowsheet yet.</p>';
+  return `<p class="sheet-sub">None is made here: all residue goes on to another unit (${s.residues.join('; ')}).</p>
+    <p class="sheet-sub">To make fuel oil, click the residue stream’s name on the flowsheet and lower its split %: what is left becomes fuel oil. Then add cutter to the pool in the Blending tab, for example kerosene from the jet pool.</p>`;
+}
+
 function blendHtml(s) {
   const base = s.mass.crudeBpd || s.mass.liquidIn;
   const options = sel => POOLS.filter(p => p.liquid).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${p.label}</option>`).join('');
-  return s.blend.filter(p => p.liquid).map(p => `
+  const pools = s.blend.filter(p => p.liquid).map(p => `
     <div class="pool">
       <div class="pool-h"><b>${p.label}</b><span>${int(p.bpd)} bpd · ${pct(p.bpd, base)} of crude</span></div>
       ${poolNote(p)}
@@ -183,7 +201,10 @@ function blendHtml(s) {
           <div class="q dim">${pct(i.bpd, p.bpd)}</div>
           <select data-key="${esc(i.key)}" aria-label="Pool for ${i.unit} ${i.stream}">${options(p.id)}</select>
         </div>`).join('')}
-    </div>`).join('') || '<p class="sheet-sub">No liquid products yet.</p>';
+    </div>`).join('');
+  const empty = s.blend.some(p => p.id === 'fueloil') || !s.mass.liquidIn ? ''
+    : `<div class="pool"><div class="pool-h"><b>Fuel oil / residue</b><span>0 bpd</span></div>${noFuelOil(s)}</div>`;
+  return pools + empty || '<p class="sheet-sub">No liquid products yet.</p>';
 }
 
 // qualities that matter for each pool, and whether it misses its sulfur limit
@@ -238,7 +259,7 @@ function qualityHtml(s) {
   const missing = new Set();
   const cards = PRODUCTS.map(prod => {
     const pool = s.blend.find(p => p.id === prod.id);
-    if (!pool) return `<div class="pool"><div class="pool-h"><b>${prod.label}</b><span>not produced</span></div></div>`;
+    if (!pool) return `<div class="pool"><div class="pool-h"><b>${prod.label}</b><span>not produced</span></div>${prod.id === 'fueloil' ? noFuelOil(s) : ''}</div>`;
     const cell = (c, q, check) => {
       const v = q?.[c.key];
       if (v == null) { if (check) missing.add(c.head); return '<td class="na">–</td>'; }
