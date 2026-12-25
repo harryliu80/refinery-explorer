@@ -3,7 +3,7 @@ const CUTS = [
   { id: 'resid', label: 'Residue / fuel oil', color: '#ec4647',
     re: /residue|fuel oil|pitch|asphalt|slurry|decant oil|heavy oil|unconverted/i },
   { id: 'vgo', label: 'VGO / DAO', color: '#f47230',
-    re: /vgo|vacuum gas oil|deasphalted|dao\b/i },
+    re: /vgo|vacuum gas oil|hcgo|deasphalted|dao\b/i },
   { id: 'kero', label: 'Kerosene / jet', color: '#00b894',
     re: /kerosene|jet/i },
   { id: 'dist', label: 'Diesel / gas oil', color: '#f2a600',

@@ -10,76 +10,6 @@
     { "id": "treating", "name": "Treating" },
     { "id": "support", "name": "Supporting Units" }
   ],
-  "streams": {
-    "desalter>cdu": "Desalted crude",
-    "cdu>vdu": "Atmospheric residue",
-    "cdu>nht": "Straight-run naphtha",
-    "cdu>khds": "Kerosene",
-    "cdu>dhds": "Distillate / AGO",
-    "cdu>gasplant": "Overhead gas",
-    "cdu>visbreaker": "Atmospheric residue",
-    "cdu>rhc": "Atmospheric residue",
-    "vdu>fcc": "Vacuum gas oil",
-    "vdu>hcu": "Vacuum gas oil",
-    "vdu>coker": "Vacuum residue",
-    "vdu>visbreaker": "Vacuum residue",
-    "vdu>sda": "Vacuum residue",
-    "vdu>rhc": "Vacuum residue",
-    "sda>fcc": "Deasphalted oil",
-    "sda>hcu": "Deasphalted oil",
-    "sda>coker": "Asphaltene pitch",
-    "visbreaker>nht": "Visbreaker naphtha",
-    "visbreaker>dhds": "Visbreaker distillate",
-    "coker>nht": "Coker naphtha",
-    "coker>dhds": "Coker distillate",
-    "coker>fcc": "Coker gas oil",
-    "coker>hcu": "Coker gas oil",
-    "coker>gasplant": "Coker gas",
-    "rhc>fcc": "Hydrotreated VGO",
-    "rhc>dhds": "Distillate",
-    "rhc>nht": "Naphtha",
-    "vdu>hoil": "Vacuum residue",
-    "cdu>hoil": "Atmospheric residue",
-    "h2>hoil": "Makeup hydrogen",
-    "hoil>fcc": "Hydrotreated VGO",
-    "hoil>dhds": "Distillate",
-    "hoil>khds": "Kerosene",
-    "hoil>nht": "Naphtha",
-    "hoil>coker": "Unconverted vacuum residue",
-    "hoil>amine": "Sour off-gas",
-    "fcc>alky": "C3/C4 olefins",
-    "fcc>poly": "C3/C4 olefins",
-    "fcc>ether": "Isobutylene / C5 olefins",
-    "fcc>dhds": "Light cycle oil",
-    "fcc>coker": "Decant oil",
-    "fcc>gasplant": "FCC wet gas",
-    "hcu>ref": "Heavy hydrocrackate",
-    "hcu>isom": "Light hydrocrackate",
-    "nht>ref": "Hydrotreated heavy naphtha",
-    "nht>isom": "Light naphtha",
-    "ref>gasplant": "Reformer LPG",
-    "ref>hcu": "Hydrogen-rich gas",
-    "ref>nht": "Hydrogen-rich gas",
-    "ref>dhds": "Hydrogen-rich gas",
-    "h2>hcu": "Makeup hydrogen",
-    "h2>rhc": "Makeup hydrogen",
-    "h2>dhds": "Makeup hydrogen",
-    "h2>khds": "Makeup hydrogen",
-    "h2>nht": "Makeup hydrogen",
-    "h2>isom": "Makeup hydrogen",
-    "gasplant>alky": "Isobutane / olefins",
-    "gasplant>amine": "Sour dry gas",
-    "gasplant>h2": "Desulfurized gas",
-    "amine>sru": "Acid gas (H2S)",
-    "amine>h2": "Sweet fuel gas",
-    "nht>amine": "Sour off-gas",
-    "dhds>amine": "Sour off-gas",
-    "khds>amine": "Sour off-gas",
-    "hcu>amine": "Sour off-gas",
-    "rhc>amine": "Sour off-gas",
-    "coker>amine": "Sour off-gas",
-    "fcc>amine": "Sour off-gas"
-  },
   "processes": [
     {
       "id": "desalter",
@@ -105,8 +35,8 @@
         "pH window": "6–8 (best dehydration near 6)"
       },
       "products": [
-        { "name": "Desalted crude", "dest": "Atmospheric distillation preheat train" },
-        { "name": "Effluent brine", "dest": "Refinery wastewater treatment" }
+        {"name": "Desalted crude", "dest": "Atmospheric distillation preheat train", "short": "Desalted crude", "to": ["cdu"]},
+        {"name": "Effluent brine", "dest": "Refinery wastewater treatment", "short": "Brine", "to": []}
       ],
       "yields": {
         "basis": "Salt-removal efficiency (Ch. 21)",
@@ -160,12 +90,12 @@
         "Stabilizer": "30–40 trays, 0.7–1.4 MPa"
       },
       "products": [
-        { "name": "Butanes & lighter (<30°C)", "dest": "Gas plant / LPG / C4 isomerization" },
-        { "name": "Light naphtha (30–80°C)", "dest": "Isomerization, hydrotreating" },
-        { "name": "Heavy naphtha (80–195°C)", "dest": "Hydrotreater → catalytic reformer" },
-        { "name": "Kerosene (165–270°C)", "dest": "Hydrotreating / jet blending" },
-        { "name": "Distillate / AGO (195–340°C)", "dest": "Hydrotreating → diesel" },
-        { "name": "Atmospheric residue (>340°C)", "dest": "Vacuum distillation" }
+        {"name": "Butanes & lighter (<30°C)", "dest": "Gas plant / LPG / C4 isomerization", "short": "C4 & lighter", "to": ["gasplant", "isom"]},
+        {"name": "Light naphtha (30–80°C)", "dest": "Isomerization, hydrotreating", "short": "Light naphtha", "to": ["nht", "isom"]},
+        {"name": "Heavy naphtha (80–195°C)", "dest": "Hydrotreater → catalytic reformer", "short": "Heavy naphtha", "to": ["nht"]},
+        {"name": "Kerosene (165–270°C)", "dest": "Hydrotreating / jet blending", "short": "Kerosene", "to": ["khds", "dhds"]},
+        {"name": "Distillate / AGO (195–340°C)", "dest": "Hydrotreating → diesel", "short": "Distillate / AGO", "to": ["dhds"]},
+        {"name": "Atmospheric residue (>340°C)", "dest": "Vacuum distillation", "short": "Atm. residue", "to": ["vdu", "rhc", "hoil", "fcc", "visbreaker", "sda"]}
       ],
       "yields": {
         "basis": "No generic yield table exists — cuts follow the crude assay TBP curve (Table 22.1 gives the cut points listed under Products).",
@@ -220,9 +150,9 @@
         "Tower diameter": "up to 12.5 m (40 ft)"
       },
       "products": [
-        { "name": "Light VGO (320–425°C)", "dest": "Hydrocracker / FCC" },
-        { "name": "Heavy VGO (425–525°C)", "dest": "Hydrocracker / FCC" },
-        { "name": "Vacuum residue (>525°C)", "dest": "Coker, visbreaker, SDA, resid hydroconversion, asphalt" }
+        {"name": "Light VGO (320–425°C)", "dest": "Hydrocracker / FCC", "short": "Light VGO", "to": ["fcc", "hcu"]},
+        {"name": "Heavy VGO (425–525°C)", "dest": "Hydrocracker / FCC", "short": "Heavy VGO", "to": ["fcc", "hcu"]},
+        {"name": "Vacuum residue (>525°C)", "dest": "Coker, visbreaker, SDA, resid hydroconversion, asphalt", "short": "Vacuum residue", "to": ["coker", "visbreaker", "sda", "rhc", "hoil"]}
       ],
       "yields": {
         "basis": "Depends on crude TBP curve; typical split of atmospheric residue (indicative).",
@@ -275,8 +205,8 @@
         "Solvent recovery": "supercritical stripping (most energy-efficient)"
       },
       "products": [
-        { "name": "Deasphalted oil (DAO)", "dest": "FCC, hydrocracker, lube plant or fuel oil" },
-        { "name": "Asphaltene pitch", "dest": "Asphalt binder, coker feed or fuel" }
+        {"name": "Deasphalted oil (DAO)", "dest": "FCC, hydrocracker, lube plant or fuel oil", "short": "DAO", "to": ["fcc", "hcu"]},
+        {"name": "Asphaltene pitch", "dest": "Asphalt binder, coker feed or fuel", "short": "Pitch", "to": ["coker", "visbreaker"]}
       ],
       "yields": {
         "basis": "DAO yield from a 10°API residue by solvent (Table 23.1).",
@@ -330,10 +260,10 @@
         "Rule of thumb": "residence time doubles per 15°C lower coil outlet"
       },
       "products": [
-        { "name": "Gas (C4-)", "dest": "Gas plant / fuel" },
-        { "name": "Naphtha (C5–165°C, RON ~60–65)", "dest": "Naphtha hydrotreater" },
-        { "name": "Distillate (165–350°C)", "dest": "Distillate hydrotreater / fuel-oil cutter" },
-        { "name": "Cracked residue (>350°C)", "dest": "Fuel oil" }
+        {"name": "Gas (C4-)", "dest": "Gas plant / fuel", "short": "Gas C4-", "to": ["gasplant", "amine"]},
+        {"name": "Naphtha (C5–165°C, RON ~60–65)", "dest": "Naphtha hydrotreater", "short": "VB naphtha", "to": ["nht"]},
+        {"name": "Distillate (165–350°C)", "dest": "Distillate hydrotreater / fuel-oil cutter", "short": "VB distillate", "to": ["dhds"]},
+        {"name": "Cracked residue (>350°C)", "dest": "Fuel oil", "short": "VB residue", "to": ["coker"]}
       ],
       "yields": {
         "basis": "Long (atmospheric) residue, 13.2°API — Table 24.1 (Leprince 2001), wt%.",
@@ -391,10 +321,11 @@
         "Decoking water jets": "13.8–31 MPa (2,000–4,500 psi)"
       },
       "products": [
-        { "name": "Gas (C4-, ~14 mol% H2)", "dest": "Gas plant / fuel" },
-        { "name": "Coker naphtha (~30% olefins, RON 65–70)", "dest": "Naphtha hydrotreater" },
-        { "name": "Coker distillate & gas oil", "dest": "Distillate HDS / FCC / hydrocracker" },
-        { "name": "Petroleum coke", "dest": "Fuel coke, or calcined anode/needle coke" }
+        {"name": "Gas (C4-, ~14 mol% H2)", "dest": "Gas plant / fuel", "short": "Coker gas", "to": ["gasplant", "amine"]},
+        {"name": "Coker naphtha (~30% olefins, RON 65–70)", "dest": "Naphtha hydrotreater", "short": "Coker naphtha", "to": ["nht"]},
+        {"name": "Coker distillate", "dest": "Distillate hydrotreater", "short": "Coker distillate", "to": ["dhds"]},
+        {"name": "Coker gas oil (HCGO)", "dest": "FCC / hydrocracker", "short": "Coker gas oil", "to": ["fcc", "hcu"]},
+        {"name": "Petroleum coke", "dest": "Fuel coke, or calcined anode/needle coke", "short": "Pet coke", "to": []}
       ],
       "yields": {
         "basis": "Vacuum residue, 1,037 kg/m³, 5.4 wt% S — Table 25.1, delayed coking, wt%.",
@@ -453,10 +384,10 @@
         "Catalyst": "NiMo/NiW sulfided, supported (ebullated <1 mm)"
       },
       "products": [
-        { "name": "Naphtha", "dest": "Naphtha hydrotreater" },
-        { "name": "Distillate", "dest": "Diesel blending / HDS polish" },
-        { "name": "Hydrotreated VGO", "dest": "FCC / hydrocracker feed" },
-        { "name": "Unconverted vacuum residue", "dest": "Fuel oil / coker" }
+        {"name": "Naphtha", "dest": "Naphtha hydrotreater", "short": "Naphtha", "to": ["nht"]},
+        {"name": "Distillate", "dest": "Diesel blending / HDS polish", "short": "Distillate", "to": ["dhds"]},
+        {"name": "Hydrotreated VGO", "dest": "FCC / hydrocracker feed", "short": "HT VGO", "to": ["fcc", "hcu"]},
+        {"name": "Unconverted vacuum residue", "dest": "Fuel oil / coker", "short": "Unconv. resid", "to": ["coker", "visbreaker", "sda"]}
       ],
       "yields": {
         "basis": "Fixed bed, Arabian atmospheric residue, 63% conversion of >550°C — Table 26.4, wt% of feed.",
@@ -520,12 +451,12 @@
         "Sediment limit": "0.8–1.0 wt% in product"
       },
       "products": [
-        { "name": "C3 and lighter gas", "dest": "Gas plant / fuel" },
-        { "name": "Naphtha (C4–204°C)", "dest": "Naphtha hydrotreater" },
-        { "name": "Kerosene (204–260°C)", "dest": "Jet / diesel after HDS" },
-        { "name": "Gas oil (260–343°C)", "dest": "Diesel hydrotreater" },
-        { "name": "VGO (343–566°C)", "dest": "FCC / hydrocracker feed" },
-        { "name": "Unconverted vacuum residue", "dest": "Fuel oil, coker or SDA" }
+        {"name": "C3 and lighter gas", "dest": "Gas plant / fuel", "short": "C3- gas", "to": ["gasplant", "amine"]},
+        {"name": "Naphtha (C4–204°C)", "dest": "Naphtha hydrotreater", "short": "Naphtha", "to": ["nht"]},
+        {"name": "Kerosene (204–260°C)", "dest": "Jet / diesel after HDS", "short": "Kerosene", "to": ["khds", "dhds"]},
+        {"name": "Gas oil (260–343°C)", "dest": "Diesel hydrotreater", "short": "Gas oil", "to": ["dhds"]},
+        {"name": "VGO (343–566°C)", "dest": "FCC / hydrocracker feed", "short": "VGO", "to": ["fcc", "hcu"]},
+        {"name": "Unconverted vacuum residue", "dest": "Fuel oil, coker or SDA", "short": "Unconv. resid", "to": ["coker", "sda"]}
       ],
       "yields": {
         "basis": "LC-Fining type ebullated bed, short (vacuum) residue, 51 vol% conversion of >566°C, intermediate severity — Table 26.5, vol% of feed.",
@@ -588,12 +519,12 @@
         "Catalyst": "USY/REY zeolite + ZSM-5 additive, ~60–80 µm"
       },
       "products": [
-        { "name": "Dry gas (C2-)", "dest": "Fuel gas" },
-        { "name": "C3/C4 (propylene, butenes, iC4)", "dest": "Alkylation / oligomerization / petrochemicals" },
-        { "name": "FCC naphtha (RON 90–95)", "dest": "Gasoline pool (post-treat if high S)" },
-        { "name": "Light cycle oil", "dest": "Hydrotreater → diesel" },
-        { "name": "Decant oil / slurry", "dest": "Fuel oil, coker or carbon black feed" },
-        { "name": "Coke (burned)", "dest": "Process heat in regenerator" }
+        {"name": "Dry gas (C2-)", "dest": "Fuel gas", "short": "Dry gas", "to": ["amine", "gasplant"]},
+        {"name": "C3/C4 (propylene, butenes, iC4)", "dest": "Alkylation / oligomerization / petrochemicals", "short": "C3/C4 olefins", "to": ["alky", "poly", "ether", "gasplant"]},
+        {"name": "FCC naphtha (RON 90–95)", "dest": "Gasoline pool (post-treat if high S)", "short": "FCC naphtha", "to": ["nht"]},
+        {"name": "Light cycle oil", "dest": "Hydrotreater → diesel", "short": "LCO", "to": ["dhds", "hcu"]},
+        {"name": "Decant oil / slurry", "dest": "Fuel oil, coker or carbon black feed", "short": "Decant oil", "to": ["coker", "hcu"]},
+        {"name": "Coke (burned)", "dest": "Process heat in regenerator", "short": "Coke (burned)", "to": []}
       ],
       "yields": {
         "basis": "Gas-oil feed at ~78 vol% conversion, zeolitic catalyst — Table 27.1 (vol% except as noted).",
@@ -657,12 +588,12 @@
         "Catalyst": "sulfided NiMo/NiW or Pt/Pd on zeolite / silica-alumina"
       },
       "products": [
-        { "name": "Butanes & lighter", "dest": "Gas plant" },
-        { "name": "Light naphtha (RON ~84)", "dest": "Gasoline / isomerization" },
-        { "name": "Heavy naphtha (RON ~61)", "dest": "Catalytic reformer" },
-        { "name": "Kerosene (smoke point 23–32 mm)", "dest": "Jet fuel" },
-        { "name": "Gas oil (cetane 60–70)", "dest": "Diesel" },
-        { "name": "Unconverted oil", "dest": "Recycle / lube base oil / FCC" }
+        {"name": "Butanes & lighter", "dest": "Gas plant", "short": "C4 & lighter", "to": ["gasplant", "isom", "alky"]},
+        {"name": "Light naphtha (RON ~84)", "dest": "Gasoline / isomerization", "short": "HC light naph.", "to": ["isom"]},
+        {"name": "Heavy naphtha (RON ~61)", "dest": "Catalytic reformer", "short": "HC heavy naph.", "to": ["ref"]},
+        {"name": "Kerosene (smoke point 23–32 mm)", "dest": "Jet fuel", "short": "HC kerosene", "to": []},
+        {"name": "Gas oil (cetane 60–70)", "dest": "Diesel", "short": "HC gas oil", "to": []},
+        {"name": "Unconverted oil", "dest": "Recycle / lube base oil / FCC", "short": "Unconv. oil", "to": ["fcc"]}
       ],
       "yields": {
         "basis": "Max-distillate mode, mixed coker gas oil + FCC decant oil feed — Table 28.5, vol% of feed.",
@@ -723,9 +654,9 @@
         "Catalyst": "CoMo or NiMo on γ-alumina"
       },
       "products": [
-        { "name": "Hydrotreated heavy naphtha", "dest": "Catalytic reformer" },
-        { "name": "Hydrotreated light naphtha", "dest": "Isomerization / gasoline" },
-        { "name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant" }
+        {"name": "Hydrotreated heavy naphtha", "dest": "Catalytic reformer", "short": "HT heavy naph.", "to": ["ref"]},
+        {"name": "Hydrotreated light naphtha", "dest": "Isomerization / gasoline", "short": "HT light naph.", "to": ["isom"]},
+        {"name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant", "short": "Sour off-gas", "to": ["amine"]}
       ],
       "yields": {
         "basis": "Hydrotreating does not change the boiling range; liquid yield ≈ 100%.",
@@ -780,8 +711,8 @@
         "Catalyst": "CoMo / NiMo on γ-alumina"
       },
       "products": [
-        { "name": "Jet fuel / kerosene blendstock", "dest": "Jet pool" },
-        { "name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant" }
+        {"name": "Jet fuel / kerosene blendstock", "dest": "Jet pool", "short": "Jet / kero", "to": []},
+        {"name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant", "short": "Sour off-gas", "to": ["amine"]}
       ],
       "yields": {
         "basis": "Boiling range essentially unchanged.",
@@ -835,9 +766,9 @@
         "Catalyst": "CoMo (deep HDS) / NiMo (HDN, HDA)"
       },
       "products": [
-        { "name": "Ultra-low-sulfur diesel", "dest": "Diesel pool" },
-        { "name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant" },
-        { "name": "Light ends (minor)", "dest": "Gas plant" }
+        {"name": "Ultra-low-sulfur diesel", "dest": "Diesel pool", "short": "ULSD", "to": []},
+        {"name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant", "short": "Sour off-gas", "to": ["amine"]},
+        {"name": "Light ends (minor)", "dest": "Gas plant", "short": "Light ends", "to": ["gasplant"]}
       ],
       "yields": {
         "basis": "Boiling range essentially unchanged; small volume gain from aromatics saturation.",
@@ -893,9 +824,9 @@
         "H2:HC": "0.05–2 mol/mol (once-through possible)"
       },
       "products": [
-        { "name": "Isomerate (RON 79–84 OT; 87–93 w/ recycle)", "dest": "Gasoline pool" },
-        { "name": "Isobutane", "dest": "Alkylation unit" },
-        { "name": "Light gas (1–4 wt%)", "dest": "Fuel gas" }
+        {"name": "Isomerate (RON 79–84 OT; 87–93 w/ recycle)", "dest": "Gasoline pool", "short": "Isomerate", "to": []},
+        {"name": "Isobutane", "dest": "Alkylation unit", "short": "Isobutane", "to": ["alky"]},
+        {"name": "Light gas (1–4 wt%)", "dest": "Fuel gas", "short": "Light gas", "to": ["gasplant", "amine"]}
       ],
       "yields": {
         "basis": "Light-naphtha hydroisomerization (Ch. 30).",
@@ -954,10 +885,10 @@
         "Catalyst": "Pt 0.2–0.6 wt% + Re or Sn, chlorided alumina"
       },
       "products": [
-        { "name": "Reformate (RON 90–102, 45–60% aromatics)", "dest": "Gasoline pool / BTX extraction" },
-        { "name": "Hydrogen-rich net gas", "dest": "Hydrotreaters & hydrocracker" },
-        { "name": "LPG (C3/C4)", "dest": "Gas plant" },
-        { "name": "Dry gas (C1/C2)", "dest": "Fuel gas" }
+        {"name": "Reformate (RON 90–102, 45–60% aromatics)", "dest": "Gasoline pool / BTX extraction", "short": "Reformate", "to": []},
+        {"name": "Hydrogen-rich net gas", "dest": "Hydrotreaters & hydrocracker", "short": "H2 (net gas)", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu"]},
+        {"name": "LPG (C3/C4)", "dest": "Gas plant", "short": "LPG", "to": ["gasplant"]},
+        {"name": "Dry gas (C1/C2)", "dest": "Fuel gas", "short": "Dry gas", "to": ["gasplant", "amine"]}
       ],
       "yields": {
         "basis": "Generic yield charts, N+2A = 80 feed at RON 95 (Figs 31.9–31.12).",
@@ -1017,9 +948,9 @@
         "Pressure": "HF ~0.8–0.9 MPa g; Stratco 310–420 kPa g"
       },
       "products": [
-        { "name": "Alkylate (RON 94–99, MON 88–94)", "dest": "Gasoline pool" },
-        { "name": "Propane / n-butane", "dest": "LPG sales / blending" },
-        { "name": "Recycle isobutane", "dest": "Back to reactor" }
+        {"name": "Alkylate (RON 94–99, MON 88–94)", "dest": "Gasoline pool", "short": "Alkylate", "to": []},
+        {"name": "Propane / n-butane", "dest": "LPG sales / blending", "short": "C3 / nC4", "to": []},
+        {"name": "Recycle isobutane", "dest": "Back to reactor", "short": "Recycle iC4", "to": []}
       ],
       "yields": {
         "basis": "Per 100 vol of olefin feed (Tables 32.3–32.4).",
@@ -1076,9 +1007,9 @@
         "Bed ΔT": "held ≤40°C by quench; ~85 kJ/mol exotherm"
       },
       "products": [
-        { "name": "Polymer naphtha (RON 94–97, MON 81–85)", "dest": "Gasoline pool" },
-        { "name": "Jet / distillate oligomers", "dest": "Hydrogenate before blending" },
-        { "name": "Unreacted C3/C4", "dest": "LPG" }
+        {"name": "Polymer naphtha (RON 94–97, MON 81–85)", "dest": "Gasoline pool", "short": "Poly naphtha", "to": []},
+        {"name": "Jet / distillate oligomers", "dest": "Hydrogenate before blending", "short": "Oligomers", "to": ["dhds"]},
+        {"name": "Unreacted C3/C4", "dest": "LPG", "short": "Unreacted C3/C4", "to": ["gasplant", "alky"]}
       ],
       "yields": {
         "basis": "SPA, C3–C5 olefin feed (Ch. 33).",
@@ -1131,8 +1062,8 @@
         "Catalyst": "sulfonated polystyrene resin (Amberlyst 15), max ~90°C"
       },
       "products": [
-        { "name": "MTBE / ETBE / TAME", "dest": "Gasoline pool (blending RON 105–110)" },
-        { "name": "C4 raffinate", "dest": "Alkylation" }
+        {"name": "MTBE / ETBE / TAME", "dest": "Gasoline pool (blending RON 105–110)", "short": "MTBE / ETBE", "to": []},
+        {"name": "C4 raffinate", "dest": "Alkylation", "short": "C4 raffinate", "to": ["alky"]}
       ],
       "yields": {
         "basis": "Stoichiometric volumes per vol of olefin (Table 34.1).",
@@ -1184,8 +1115,8 @@
         "Purification": "PSA (>95 mol%), methanation 370–430°C"
       },
       "products": [
-        { "name": "Makeup hydrogen", "dest": "Hydrocracker, hydrotreaters, residue hydroconversion" },
-        { "name": "CO2 / flue gas", "dest": "Vent or capture" }
+        {"name": "Makeup hydrogen", "dest": "Hydrocracker, hydrotreaters, residue hydroconversion", "short": "Makeup H2", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu"]},
+        {"name": "CO2 / flue gas", "dest": "Vent or capture", "short": "CO2 / flue", "to": []}
       ],
       "yields": {
         "basis": "Stoichiometry: up to 4 mol H2 per mol CH4 (reforming + shift).",
@@ -1237,9 +1168,9 @@
         "Debutanizer": "850–1,050 kPa g, 26–30 trays"
       },
       "products": [
-        { "name": "C3 / C4 LPG (mol-sieve treated)", "dest": "Sales / alkylation / isom" },
-        { "name": "C5–C6 light naphtha", "dest": "Isomerization / gasoline" },
-        { "name": "Dry gas (C1/C2)", "dest": "Amine treating → fuel gas / H2 plant feed" }
+        {"name": "C3 / C4 LPG (mol-sieve treated)", "dest": "Sales / alkylation / isom", "short": "LPG", "to": ["alky", "isom", "ether", "poly"]},
+        {"name": "C5–C6 light naphtha", "dest": "Isomerization / gasoline", "short": "C5-C6 naphtha", "to": ["isom", "nht"]},
+        {"name": "Dry gas (C1/C2)", "dest": "Amine treating → fuel gas / H2 plant feed", "short": "Dry gas", "to": ["amine", "h2"]}
       ],
       "yields": {
         "basis": "Recovery efficiencies (Ch. 36).",
@@ -1285,8 +1216,8 @@
         "Circulation": "0.15–0.40 gal solution per cf of acid gas absorbed"
       },
       "products": [
-        { "name": "Sweet gas (<4 ppmv H2S)", "dest": "Fuel gas system" },
-        { "name": "Acid gas (H2S-rich)", "dest": "Sulfur recovery unit" }
+        {"name": "Sweet gas (<4 ppmv H2S)", "dest": "Fuel gas system", "short": "Sweet gas", "to": ["h2"]},
+        {"name": "Acid gas (H2S-rich)", "dest": "Sulfur recovery unit", "short": "Acid gas", "to": ["sru"]}
       ],
       "yields": {
         "basis": "Treated-gas specification (Ch. 36).",
@@ -1335,9 +1266,9 @@
         "Tail gas (SCOT)": "250–300°C hydrogenation, 50–400 ppmv H2S at absorber exit"
       },
       "products": [
-        { "name": "Elemental sulfur (liquid)", "dest": "Sales (fertilizer feedstock)" },
-        { "name": "Treated tail gas", "dest": "Incinerator / stack" },
-        { "name": "HP/LP steam", "dest": "Waste-heat recovery export" }
+        {"name": "Elemental sulfur (liquid)", "dest": "Sales (fertilizer feedstock)", "short": "Sulfur", "to": []},
+        {"name": "Treated tail gas", "dest": "Incinerator / stack", "short": "Tail gas", "to": []},
+        {"name": "HP/LP steam", "dest": "Waste-heat recovery export", "short": "Steam", "to": []}
       ],
       "yields": {
         "basis": "Sulfur recovery efficiency (Ch. 36).",

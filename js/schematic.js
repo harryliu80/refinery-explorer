@@ -319,11 +319,12 @@ const DRAW = {
       + furnace(108, 278, 36, 56) + text(126, 348, 'Heater')
       + pipe([[108, 306], [79, 306], [79, 252]]) + pipe([[79, 270], [33, 270], [33, 252]]) + dot(79, 270)
       + column(x, y, w, h, { split: 0.62, trays: 8 }) + oh.svg
-      + text(214, 236, 'Frac-\ntionator');
+      + text(204, 282, 'Frac-\ntionator');
     return { s, h: 390, outs: [
       [oh.vapor, [248, oh.vapor[1]], [248, 34], [END + 2, 34]],
       [oh.liquid, [oh.liquid[0], 108], [END, 108]],
-      [[x + w, 184], [END, 184]],
+      [[x + w, 176], [END, 176]],
+      [[x + w, 244], [END, 244]],
       [[24, 250], [24, 368], [END, 368]],
     ] };
   },
