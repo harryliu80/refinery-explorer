@@ -13,6 +13,7 @@
   "processes": [
     {
       "id": "desalter",
+      "energy": {"per": "feed", "fuel": 0, "power": 0.015, "steam": 0, "source": "5th ed. (Gary, Handwerk & Kaiser), desalter utility data (Fig. 4.6)"},
       "name": "Crude Desalting",
       "abbr": "DES",
       "category": "treating",
@@ -67,6 +68,7 @@
     },
     {
       "id": "cdu",
+      "energy": {"per": "feed", "fuel": 0.05, "power": 0.9, "steam": 10, "source": "5th ed. (Gary, Handwerk & Kaiser), crude unit utility data (Fig. 4.9)"},
       "name": "Atmospheric Distillation",
       "abbr": "CDU",
       "category": "separation",
@@ -127,6 +129,7 @@
     },
     {
       "id": "vdu",
+      "energy": {"per": "feed", "fuel": 0.03, "power": 0.3, "steam": 10, "source": "5th ed. (Gary, Handwerk & Kaiser), vacuum unit utility data (Figs 4.10–4.11)"},
       "name": "Vacuum Distillation",
       "abbr": "VDU",
       "category": "separation",
@@ -183,6 +186,7 @@
     },
     {
       "id": "sda",
+      "energy": {"per": "feed", "fuel": 0.1, "power": 2, "steam": 12, "source": "Assumed typical values: neither edition tabulates this unit", "assumed": true},
       "name": "Solvent Deasphalting",
       "abbr": "SDA",
       "category": "separation",
@@ -237,6 +241,7 @@
     },
     {
       "id": "visbreaker",
+      "energy": {"per": "feed", "fuel": 0.1, "power": 0.5, "steam": 6, "source": "Assumed typical values: neither edition tabulates this unit", "assumed": true},
       "name": "Visbreaking",
       "abbr": "VBR",
       "category": "conversion",
@@ -298,6 +303,7 @@
     },
     {
       "id": "coker",
+      "energy": {"per": "feed", "fuel": 0.14, "power": 0, "steam": 0, "source": "5th ed. (Gary, Handwerk & Kaiser), delayed coker utility data (Fig. 5.2)", "power_t_coke": 30, "steam_t_coke": 700},
       "name": "Delayed Coking",
       "abbr": "DCU",
       "category": "conversion",
@@ -361,6 +367,7 @@
     },
     {
       "id": "rhc",
+      "energy": {"per": "feed", "by_h2": [[1000, 0.1, 8, 50], [2000, 0.2, 13, 75], [3000, 0.3, 18, 100]], "source": "5th ed. (Gary, Handwerk & Kaiser), hydrocracker utility data (Fig. 7.8) by hydrogen use, applied to residue service"},
       "h2_use": 1100,
       "h2_use_book": true,
       "name": "Residue Hydroconversion",
@@ -429,6 +436,7 @@
     },
     {
       "id": "hoil",
+      "energy": {"per": "feed", "by_h2": [[1000, 0.1, 8, 50], [2000, 0.2, 13, 75], [3000, 0.3, 18, 100]], "source": "5th ed. (Gary, Handwerk & Kaiser), hydrocracker utility data (Fig. 7.8) by hydrogen use, applied to residue service"},
       "h2_use": 1310,
       "h2_use_book": true,
       "name": "Residue Hydrocracking (H-Oil)",
@@ -499,6 +507,7 @@
     },
     {
       "id": "fcc",
+      "energy": {"per": "feed", "fuel": 0.1, "power": 6, "steam": -30, "source": "5th ed. (Gary, Handwerk & Kaiser), catalytic cracker utility data (Fig. 6.2); negative steam is net export"},
       "name": "Fluid Catalytic Cracking",
       "abbr": "FCC",
       "category": "conversion",
@@ -568,6 +577,7 @@
     },
     {
       "id": "hcu",
+      "energy": {"per": "feed", "by_h2": [[1000, 0.1, 8, 50], [2000, 0.2, 13, 75], [3000, 0.3, 18, 100]], "source": "5th ed. (Gary, Handwerk & Kaiser), hydrocracker utility data (Fig. 7.8) by hydrogen use"},
       "h2_use": 1800,
       "h2_use_book": false,
       "name": "Hydrocracking",
@@ -637,6 +647,7 @@
     },
     {
       "id": "nht",
+      "energy": {"per": "feed", "fuel": 0.1, "power": 2, "steam": 6, "source": "5th ed. (Gary, Handwerk & Kaiser), hydrotreater utility data, naphtha / kerosene class (Table 9.1)"},
       "h2_use": 100,
       "h2_use_book": false,
       "name": "Naphtha Hydrotreating",
@@ -697,6 +708,7 @@
     },
     {
       "id": "khds",
+      "energy": {"per": "feed", "fuel": 0.1, "power": 2, "steam": 6, "source": "5th ed. (Gary, Handwerk & Kaiser), hydrotreater utility data, naphtha / kerosene class (Table 9.1)"},
       "h2_use": 150,
       "h2_use_book": false,
       "name": "Kerosene Hydrotreating",
@@ -753,6 +765,7 @@
     },
     {
       "id": "dhds",
+      "energy": {"per": "feed", "fuel": 0.2, "power": 6, "steam": 10, "source": "5th ed. (Gary, Handwerk & Kaiser), medium distillate hydrotreater (Table 9.3)"},
       "h2_use": 400,
       "h2_use_book": false,
       "name": "Distillate Hydrotreating (ULSD)",
@@ -813,6 +826,7 @@
     },
     {
       "id": "isom",
+      "energy": {"per": "feed", "fuel": 0.2, "power": 1, "steam": 0, "source": "5th ed. (Gary, Handwerk & Kaiser), isomerization utility data (Fig. 10.10)"},
       "h2_use": 80,
       "h2_use_book": false,
       "name": "C5/C6 Isomerization",
@@ -875,6 +889,7 @@
     },
     {
       "id": "ref",
+      "energy": {"per": "feed", "fuel": 0.3, "power": 3, "steam": 30, "source": "5th ed. (Gary, Handwerk & Kaiser), catalytic reformer utility data (Table 10.2)"},
       "name": "Catalytic Reforming",
       "abbr": "REF",
       "category": "upgrading",
@@ -940,6 +955,7 @@
     },
     {
       "id": "alky",
+      "energy": {"per": "product", "streams": ["Alkylate"], "fuel": 0, "power": 4.6, "steam": 200, "source": "5th ed. (Gary, Handwerk & Kaiser), sulfuric acid alkylation utility data (Fig. 11.6)"},
       "name": "Alkylation",
       "abbr": "ALKY",
       "category": "upgrading",
@@ -998,6 +1014,7 @@
     },
     {
       "id": "poly",
+      "energy": {"per": "product", "streams": ["Poly naphtha", "Oligomers"], "fuel": 0.036, "power": 0, "steam": 0, "source": "5th ed. (Gary, Handwerk & Kaiser), polymerization utility data"},
       "name": "Olefin Oligomerization",
       "abbr": "POLY",
       "category": "upgrading",
@@ -1053,6 +1070,7 @@
     },
     {
       "id": "ether",
+      "energy": {"per": "feed", "fuel": 0, "power": 1, "steam": 350, "source": "5th ed. (Gary, Handwerk & Kaiser), ether unit utility data (Fig. 17.2)"},
       "name": "Etherification (MTBE/ETBE/TAME)",
       "abbr": "ETH",
       "category": "upgrading",
@@ -1106,6 +1124,7 @@
     },
     {
       "id": "h2",
+      "energy": {"per": "h2", "ng_feed": 0.26, "fuel_btu_lb": 45000, "power_lb": 0.15, "source": "5th ed. (Gary, Handwerk & Kaiser), hydrogen plant utility data (Fig. 13.2); feed gas excludes fuel"},
       "name": "Hydrogen Plant (SMR)",
       "abbr": "H2",
       "category": "support",
@@ -1211,6 +1230,7 @@
     },
     {
       "id": "amine",
+      "energy": {"per": "sulfur", "fuel_t": 7.8, "power_t": 78, "assumed": true, "source": "5th ed. (Gary, Handwerk & Kaiser), amine unit data per gallon circulated, with an assumed 0.3 gal per scf of H2S"},
       "name": "Amine Treating",
       "abbr": "AMN",
       "category": "support",
@@ -1259,6 +1279,7 @@
     },
     {
       "id": "sru",
+      "energy": {"per": "sulfur", "power_lt": 100, "steam_lt": -6500, "source": "5th ed. (Gary, Handwerk & Kaiser), Claus unit utility data; negative steam is export"},
       "name": "Sulfur Recovery (Claus + TGT)",
       "abbr": "SRU",
       "category": "support",

@@ -248,6 +248,23 @@ function tabYields(p) {
 }
 
 /* ---------- Utilities & hydrogen ---------- */
+// the factors the flowsheet energy balance uses
+function energyCard(e) {
+  const per = e.per === 'product' ? 'bbl of product' : e.per === 'h2' ? 'lb of hydrogen' : e.per === 'sulfur' ? 'unit of sulfur' : 'bbl of feed';
+  let rows;
+  if (e.by_h2) rows = e.by_h2.map(([h2, fuel, power, steam]) => [`At ${h2.toLocaleString('en-US')} scf H₂ per bbl`, `${fuel} MMBtu · ${power} kWh · ${steam} lb steam`]);
+  else if (e.per === 'h2') rows = [['Natural gas feed', `${e.ng_feed} mol per mol H₂`], ['Fuel', `${e.fuel_btu_lb.toLocaleString('en-US')} Btu`], ['Power', `${e.power_lb} kWh`]];
+  else if (e.per === 'sulfur') rows = [e.fuel_t && ['Fuel', `${e.fuel_t} MMBtu per tonne`], ['Power', e.power_t ? `${e.power_t} kWh per tonne` : `${e.power_lt} kWh per long ton`], e.steam_lt && ['Steam', `${e.steam_lt.toLocaleString('en-US')} lb per long ton`]].filter(Boolean);
+  else rows = [['Fuel', `${e.fuel} MMBtu`], ['Power', `${e.power} kWh`], ['Steam', `${e.steam} lb`],
+    e.power_t_coke && ['Decoking power', `${e.power_t_coke} kWh per tonne of coke`], e.steam_t_coke && ['Coker steam', `${e.steam_t_coke} lb per tonne of coke`]].filter(Boolean);
+  return `
+    <div class="card">
+      <h3>Energy balance factors <span style="color:var(--text-dim);font-weight:400">(per ${per})</span></h3>
+      <table class="data"><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join('')}</tbody></table>
+      <p class="note">${e.source}.</p>
+    </div>`;
+}
+
 function tabUtilities(p) {
   let html = '';
   if (p.utilities) {
@@ -260,6 +277,7 @@ function tabUtilities(p) {
         ${p.utilities.note ? `<p class="note">${p.utilities.note}</p>` : ''}
       </div>`;
   }
+  if (p.energy) html += energyCard(p.energy);
   if (p.hydrogen) {
     const h = p.hydrogen;
     const roleColor = h.role === 'producer' ? 'var(--ok)' : h.role === 'consumer' ? 'var(--danger)' : 'var(--text-dim)';

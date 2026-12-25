@@ -8,6 +8,8 @@ import { PRESETS } from './presets.js';
 import { activeCrude, openCrudeSheet } from './crude.js';
 import { summarize, reportHtml } from './report.js';
 import { qualityList, feedWarnings } from './quality.js';
+import { STREAMS } from './streams.js';
+import { unitEnergy } from './energy.js';
 
 const BLOCK_W = 226;
 const GAP = 22;
@@ -17,6 +19,7 @@ const ASSAY_UNITS = ['cdu', 'vdu', 'coker', 'ref'];     // yields follow the cru
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 let S = null;          // {v:2, blocks:[{uid,pid,x,y,cap}], edges:[{from,s,to}], view:{x,y,scale}}
+let SULFUR = 0;          // t/d sulfur removed, for the amine and sulfur units
 let DATA = null;
 let BAL = null;        // stream balance of the current flowsheet
 let CRUDE = null;      // imported assay in use, or null for the default yields
@@ -36,7 +39,7 @@ const procById = id => DATA.processes.find(p => p.id === id);
 const procOf = block => procById(block.pid);
 const blockByUid = uid => S.blocks.find(b => b.uid === uid);
 const streamOf = (pid, s) => procById(pid).products.find(pr => pr.short === s);
-const chips = q => `<div class="q-chips">${qualityList(q).map(([k, v]) => `<span><i>${k}</i>${v}</span>`).join('')}</div>`;
+const chips = (q, pool) => `<div class="q-chips">${qualityList(q, pool).map(([k, v]) => `<span><i>${k}</i>${v}</span>`).join('')}</div>`;
 const warningsOf = b => feedWarnings(b.pid, BAL.quality?.feed[b.uid]);
 
 const num = v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v >= 10 || v === 0 ? String(Math.round(v)) : v.toFixed(1);
@@ -109,9 +112,11 @@ export async function renderFlowsheet(view, titleEl, data) {
       </div>
     </div>
     <div class="fs-jump">
+      <button class="btn" data-jump="rep-quality">Quality</button>
       <button class="btn" data-jump="rep-blend">Blending</button>
       <button class="btn" data-jump="rep-h2">H&#8322; balance</button>
       <button class="btn" data-jump="rep-mass">Mass balance</button>
+      <button class="btn" data-jump="rep-energy">Energy</button>
     </div>
     <div class="fs-reports" id="fsReports"></div>`;
 
@@ -191,6 +196,8 @@ function redrawAll() {
 function updateReports() {
   const summary = summarize({ blocks: S.blocks, edges: S.edges, procById, bal: BAL, crude: CRUDE, pools: load('pools', {}) });
   summary.assaySg = !!CRUDE?.sg;
+  summary.libraryCrude = !!CRUDE?.library;
+  SULFUR = summary.sulfur?.removed || 0;
   els.reports.innerHTML = reportHtml(summary);
 }
 
@@ -216,7 +223,9 @@ function makeBlockEl(b) {
     return `<div class="b-in" data-key="${edgeKey(e)}" style="--sc:${cutOf(pr.name).color}">
       <span class="nm">${e.s}</span><span class="src">${src.abbr}${cut}</span>
       <span class="fl">${fmtFlow(BAL.edgeFlow[edgeKey(e)])}</span></div>`;
-  }).join('');
+  }).join('') + (p.energy?.ng_feed ? `<div class="b-in ext" style="--sc:#8a94a3">
+      <span class="nm">Natural gas</span><span class="src">feed</span>
+      <span class="fl">${fmtFlow({ v: ngFeed(b), u: 'MMscf/d' })}</span></div>` : '');
 
   const outs = p.products.map(pr => {
     const n = S.edges.filter(e => e.from === b.uid && e.s === pr.short).length;
@@ -243,6 +252,8 @@ function makeBlockEl(b) {
   attachBlockEvents(el, b);
   return el;
 }
+
+const ngFeed = b => (BAL.flows[`${b.uid}|Makeup H2`]?.v || 0) * (procOf(b).energy?.ng_feed || 0);
 
 function fmtCap(c) { return c.toLocaleString('en-US') + ' bpd'; }
 
@@ -463,7 +474,7 @@ function attachBlockEvents(el, b) {
       const out = target.closest('.b-out');
       const inlet = target.closest('.b-in');
       if (out) later(() => openStreamSheet(b.uid, out.dataset.s));
-      else if (inlet) selectEdge(inlet.dataset.key);
+      else if (inlet?.dataset.key) selectEdge(inlet.dataset.key);
       else later(() => selectBlock(b.uid));
     });
   });
@@ -660,7 +671,7 @@ function openStreamSheet(uid, s) {
   const update = () => {
     el.querySelector('#shFlow').textContent = fmtFlowLong(BAL.flows[`${uid}|${s}`]);
     el.querySelector('#shQual').innerHTML = !CRUDE ? '<p class="sheet-sub">Choose a crude (Crude button) to see stream qualities.</p>'
-      : chips(BAL.quality?.stream[`${uid}|${s}`]);
+      : chips(BAL.quality?.stream[`${uid}|${s}`], STREAMS[`${b.pid}|${s}`]?.[0]);
     list.querySelectorAll('.dest-row.on').forEach(row => {
       const e = linkTo(row.dataset.to);
       const input = row.querySelector('.share-in');
@@ -779,7 +790,13 @@ function openBlockSheet(uid) {
   const inlets = inletsOf(uid).map(e => {
     const src = procOf(blockByUid(e.from));
     return `<div class="sheet-kv"><span class="k"><span class="sw" style="background:${cutOf(streamOf(src.id, e.s).name).color}"></span>${e.s}</span><span class="v">from ${src.abbr} &middot; ${fmtFlowLong(BAL.edgeFlow[edgeKey(e)])}</span></div>`;
-  }).join('') || `<p class="sheet-sub">No inlet connected. Typical feed: ${p.feed.typical[0]}.</p>`;
+  }).join('') + (ngFeed(b) > 0 ? `<div class="sheet-kv"><span class="k"><span class="sw" style="background:#8a94a3"></span>Natural gas</span><span class="v">feed &middot; ${fmtFlowLong({ v: ngFeed(b), u: 'MMscf/d' })}</span></div>` : '')
+    || `<p class="sheet-sub">No inlet connected. Typical feed: ${p.feed.typical[0]}.</p>`;
+  const used = unitEnergy(b, p, BAL, SULFUR);
+  const perDay = v => Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1);
+  const energy = [['Fuel', used.fuel + used.coke, 'MMBtu/d'], ['Power', used.power / 1000, 'MWh/d'], ['Steam', used.steam / 1000, 'klb/d']]
+    .filter(([, v]) => Math.abs(v) >= 0.05)
+    .map(([k, v, u]) => `<div class="sheet-kv"><span class="k">${k}</span><span class="v">${perDay(v)} ${u}</span></div>`).join('');
 
   const outlets = p.products.map(pr => {
     const to = S.edges.filter(e => e.from === uid && e.s === pr.short).map(e => procOf(blockByUid(e.to)).abbr);
@@ -799,6 +816,7 @@ function openBlockSheet(uid) {
       <input class="cap-input" id="h2Input" type="number" inputmode="numeric" min="0" step="50" value="${h2UseOf(b, p)}"></label>` : ''}
     <div class="dest-k">Inlet streams</div>${inlets}
     <div class="dest-k">Outlet streams</div>${outlets}
+    ${energy ? `<div class="dest-k">Energy use${used.assumed ? ' (assumed factors)' : ''}</div>${energy}` : ''}
     <div class="dest-k">Unit data</div>
     <div class="sheet-kv"><span class="k">Nelson factor</span><span class="v">${p.nelson_factor ?? 'not counted'}</span></div>
     <div class="sheet-kv"><span class="k">Hydrogen</span><span class="v">${h}</span></div>

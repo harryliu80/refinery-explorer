@@ -95,9 +95,9 @@ export function crudeData(assay, cuts) {
     }
   }
   // octane, cetane and the like mean nothing for a whole crude
-  const whole = library ? { ...rangeQuality(assay, null, null), s: assay.sulfur, ron: null, cetane: null, smoke: null, n2a: null } : { sg, s: assay.sulfur ?? null };
+  const whole = library ? { ...rangeQuality(assay, null, null), s: assay.sulfur, ron: null, cetane: null, smoke: null, n2a: null, olefins: null, aromatics: null, benzene: null, pour: null, freeze: null } : { sg, s: assay.sulfur ?? null };
   if (sg) whole.sg = sg;
-  return { name: assay.name, api: assay.api, sg, ...assayYields(points, cuts), q, whole };
+  return { name: assay.name, api: assay.api, sg, library, ...assayYields(points, cuts), q, whole };
 }
 
 function checkPoints(points) {

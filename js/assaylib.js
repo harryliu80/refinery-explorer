@@ -4,11 +4,18 @@
 const CUTS = ['NC1', 'NC2', 'NC3', 'IC4', 'NC4', 'LN1', 'HN1', 'NK1', 'KE1', 'HK1', 'KDS', 'DS1', 'HD1', 'LV1', 'HV1', 'VRS', 'VR1'];
 // upper boiling point of each cut; the light ends all count as below 30 °C
 const TOPS = [30, 30, 30, 30, 30, 95, 150, 175, 225, 260, 275, 360, 370, 500, 540, 555, Infinity];
-const PROPS = { wt: 'WBAL', vol: 'VBAL', sg: 'ISPG', s: 'ISUL', ccr: 'ICCR', ni: 'INIK', v: 'IVAN', n: 'ITNT', ron: 'IRON', cetane: 'ICTI', smoke: 'ISMK', n2a: 'IN2A' };
+const PROPS = { wt: 'WBAL', vol: 'VBAL', sg: 'ISPG', s: 'ISUL', ccr: 'ICCR', ni: 'INIK', v: 'IVAN', n: 'ITNT', ron: 'IRON', cetane: 'ICTI', smoke: 'ISMK', n2a: 'IN2A',
+  olefins: 'IOLF', aromatics: 'IARO', benzene: 'IBNZ', pour: 'IPOR', cloud: 'ICLD' };
 const CODE = new RegExp(`^\\*?(${Object.values(PROPS).join('|')})(${CUTS.join('|')})$`);
 
 // cut points that match the table's own cuts
 export const LIB_CUTS = [30, 95, 175, 260, 360, 500, 555];
+
+// cold-flow points do not blend linearly: blend an index of the absolute temperature
+export const coldIndex = c => ((c * 1.8 + 32 + 460) / 287.2) ** 12.5;
+export const coldTemp = i => (i ** 0.08 * 287.2 - 460 - 32) / 1.8;
+// the table has no freeze point; it sits a few degrees above the cloud point
+export const FREEZE_ABOVE_CLOUD = 3;
 
 const sig = v => Number.isFinite(v) ? Number(v.toPrecision(5)) : null;
 
@@ -84,7 +91,7 @@ export function rangeQuality(crude, lo, hi) {
   });
   const sum = f => share.reduce((s, k, i) => s + (k > 0 ? k * f(i) : 0), 0);
   // C1–C4 are sulfur-free here: the table has no sulfur rows for them
-  const value = (key, i) => key === 's' && i < 5 ? p.s[i] ?? 0 : p[key][i];
+  const value = (key, i) => key === 's' && i < 5 ? p.s[i] ?? 0 : p[key]?.[i] ?? null;   // crudes saved earlier lack some properties
   const average = (key, basis, need) => {
     const known = sum(i => value(key, i) != null ? p[basis][i] || 0 : 0);
     const all = sum(i => p[basis][i] || 0);
@@ -99,6 +106,14 @@ export function rangeQuality(crude, lo, hi) {
   // a zero carbon residue in the vacuum residue means the table has no data
   const hasCcr = known('ccr') && (p.ccr[16] > 0 || (hi != null));
   const positive = x => x > 0.01 ? x : null;
+  // temperature of a cold-flow property, blended by volume through its index
+  const cold = key => {
+    const has = i => value(key, i) != null;
+    const known = sum(i => has(i) ? p.vol[i] || 0 : 0);
+    if (!(known > 0) || known < 0.6 * vol) return null;
+    return coldTemp(sum(i => has(i) ? (p.vol[i] || 0) * coldIndex(value(key, i)) : 0) / known);
+  };
+  const cloud = cold('cloud');
   return {
     sg: sum(i => (p.vol[i] || 0) * (p.sg[i] || 0)) / vol,
     s: average('s', 'wt', 0.8),
@@ -109,5 +124,10 @@ export function rangeQuality(crude, lo, hi) {
     cetane: positive(average('cetane', 'vol', 0.6)),
     smoke: positive(average('smoke', 'vol', 0.6)),
     n2a: positive(average('n2a', 'vol', 0.6)),
+    olefins: average('olefins', 'vol', 0.6),
+    aromatics: average('aromatics', 'vol', 0.6),
+    benzene: average('benzene', 'vol', 0.6),
+    pour: cold('pour'),
+    freeze: cloud == null ? null : cloud + FREEZE_ABOVE_CLOUD,
   };
 }

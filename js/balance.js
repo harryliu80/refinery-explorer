@@ -119,7 +119,7 @@ function hydrogen(blocks, edges, procById, stream, byUid, feed, flows, edgeFlow)
     }
   }
 
-  let plant = 0;
+  let plant = 0, ng = 0;
   for (const b of blocks.filter(x => x.pid === 'h2')) {
     let made = 0;
     for (const e of h2Edges.filter(x => x.from === b.uid)) {
@@ -132,11 +132,12 @@ function hydrogen(blocks, edges, procById, stream, byUid, feed, flows, edgeFlow)
       flows[`${b.uid}|${pr.short}`] = { v: made, u: 'MMscf/d' };
     }
     plant += made;
+    ng += made * (procById(b.pid).energy?.ng_feed || 0);    // natural gas feed, MMscf/d
   }
 
   const total = Object.values(demand).reduce((s, v) => s + v, 0);
   const short = Object.values(open).reduce((s, v) => s + v, 0);
-  return { demand, total, reformerSupply, reformerUsed, plant, short: short < 0.05 ? 0 : short };
+  return { demand, total, reformerSupply, reformerUsed, plant, ng, short: short < 0.05 ? 0 : short };
 }
 
 /* ---------- split shares ---------- */

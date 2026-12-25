@@ -4,10 +4,11 @@ import { isH2Stream } from './balance.js';
 import { cutOf } from './cuts.js';
 import { STREAMS } from './streams.js';
 import { mix, qualityList, fmtSulfur } from './quality.js';
+import { energyBalance } from './energy.js';
 
 const M3_PER_BBL = 0.158987;
 const T_PER_MMSCF = 1.1953;                  // tonnes per MMscf, per unit of molecular weight
-const MW = { gas: 22, h2: 2.016 };
+const MW = { gas: 22, h2: 2.016, ng: 16.04, co2: 44.01 };
 const GAS_UNITS = ['gasplant', 'amine', 'sru', 'h2'];   // their outputs are not estimated
 
 export const POOLS = [
@@ -102,7 +103,7 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
     return { unit: procById(byUid.get(uid).pid).abbr, demand, reformer, plant, short: short < 0.05 ? 0 : short };
   }).sort((a, z) => z.demand - a.demand);
   const surplus = Math.max(0, h.reformerSupply - h.reformerUsed);
-  const hydrogen = { users, total: h.total, reformer: h.reformerSupply, used: h.reformerUsed, plant: h.plant, short: h.short, surplus: surplus < 0.05 ? 0 : surplus };
+  const hydrogen = { users, total: h.total, reformer: h.reformerSupply, used: h.reformerUsed, plant: h.plant, ng: h.ng, short: h.short, surplus: surplus < 0.05 ? 0 : surplus };
 
   /* pools and overall balance */
   if (hydrogen.surplus) {
@@ -119,8 +120,16 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
       ron: rated ? list.reduce((s, i) => s + i.ron * i.bpd, 0) / bpd : null };
   }).filter(p => p.items.length);
 
+  /* hydrogen plant: natural gas and steam go in, CO2 goes out, the hydrogen ends up in products */
   const feedList = [...feeds.values()];
-  if (h.plant > 0.05) feedList.push({ label: 'Hydrogen from H₂ plant', bpd: 0, tpd: h.plant * T_PER_MMSCF * MW.h2, mmscfd: h.plant });
+  if (h.plant > 0.05 && h.ng > 0) {
+    const tH2 = h.plant * T_PER_MMSCF * MW.h2;
+    const tNg = h.ng * T_PER_MMSCF * MW.ng;
+    const tCo2 = tH2 * (h.ng / h.plant) * MW.co2 / MW.h2;
+    feedList.push({ label: 'Natural gas to H₂ plant', bpd: 0, tpd: tNg, mmscfd: h.ng });
+    feedList.push({ label: 'Steam consumed in H₂ plant', bpd: 0, tpd: tCo2 + tH2 - tNg });
+    blend.push({ id: 'co2', label: 'CO₂ from H₂ plant (vented)', items: [], bpd: 0, mmscfd: 0, tpd: tCo2 });
+  }
 
   const total = (list, k) => list.reduce((s, x) => s + x[k], 0);
 
@@ -140,8 +149,11 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
   const liquidIn = total(feedList, 'bpd'), liquidOut = total(blend.filter(p => p.liquid), 'bpd');
   const inT = total(feedList, 'tpd'), outT = total(blend, 'tpd');
 
+  for (const f of feedList) if (f.crude) f.s = crudeS || 0;
+  const energy = energyBalance({ blocks, procById, bal, blend, feeds: feedList, sulfur });
+
   return {
-    blend, hydrogen, sulfur,
+    blend, hydrogen, sulfur, energy, hasCrude: !!crude,
     mass: { feeds: feedList, products: blend, inT, outT, diffT: inT - outT, liquidIn, liquidOut,
       crudeBpd: total(feedList.filter(f => f.crude), 'bpd') },
   };
@@ -152,6 +164,7 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const int = v => Math.round(v).toLocaleString('en-US');
 const dec = v => v >= 100 ? int(v) : v.toFixed(1);
+const dec2 = v => Math.abs(v) >= 100 ? int(v) : v.toFixed(1);
 const pct = (v, of) => of ? (v / of * 100).toFixed(1) + '%' : '–';
 
 function blendHtml(s) {
@@ -174,15 +187,67 @@ function blendHtml(s) {
 
 // qualities that matter for each pool, and whether it misses its sulfur limit
 function poolNote(p) {
-  const only = { RON: 'gasoline', Cetane: 'diesel', 'Smoke pt': 'jet', CCR: 'fueloil', 'Ni+V': 'fueloil' };
+  const only = { RON: 'gasoline', CCR: 'fueloil', 'Ni+V': 'fueloil' };
   const list = qualityList(p.q)
-    .filter(([k]) => !['SG', 'N+2A', 'Nitrogen', 'RON'].includes(k) && (!only[k] || only[k] === p.id))
+    .filter(([k]) => !['SG', 'N+2A', 'Nitrogen', 'RON', 'Cetane idx', 'Smoke pt'].includes(k) && (!only[k] || only[k] === p.id))
     .map(([k, v]) => `${k} ${v}`);
   if (p.ron) list.unshift(`RON ≈ ${p.ron.toFixed(1)}`);
   if (!list.length) return '';
   const spec = SPEC[p.id];
   const off = spec && p.q?.s > spec[0];
   return `<div class="pool-note">${list.join(' · ')}</div>${off ? `<div class="pool-note bad">Sulfur ${fmtSulfur(p.q.s)} is above the ${spec[1]} limit</div>` : ''}`;
+}
+
+// finished products against typical specifications (Euro 5 gasoline and diesel, Jet A-1)
+const signed = v => v.toFixed(0);
+const one = v => v.toFixed(1);
+const ppm = s => int(s * 1e4);
+const PRODUCTS = [
+  { id: 'gasoline', label: 'Gasoline', note: 'Euro 5 (EN 228)', cols: [
+    { key: 's', head: 'Sulfur ppm', fmt: ppm, max: 0.001, spec: '≤10' },
+    { key: 'olefins', head: 'Olefins vol%', fmt: one, max: 18, spec: '≤18' },
+    { key: 'aromatics', head: 'Arom. vol%', fmt: one, max: 35, spec: '≤35' },
+    { key: 'benzene', head: 'Benzene vol%', fmt: one, max: 1, spec: '≤1.0' }] },
+  { id: 'diesel', label: 'Diesel', note: 'Euro 5 (EN 590); pour point varies with season', cols: [
+    { key: 'cetane', head: 'Cetane index', fmt: signed, min: 46, spec: '≥46' },
+    { key: 'pour', head: 'Pour pt °C', fmt: signed, max: -6, spec: '≤−6' },
+    { key: 's', head: 'Sulfur ppm', fmt: ppm, max: 0.001, spec: '≤10' }] },
+  { id: 'jet', label: 'Jet fuel', note: 'Jet A-1; freeze point estimated as cloud point + 3 °C', cols: [
+    { key: 'freeze', head: 'Freeze pt °C', fmt: signed, max: -47, spec: '≤−47' },
+    { key: 'smoke', head: 'Smoke pt mm', fmt: signed, min: 25, spec: '≥25' },
+    { key: 's', head: 'Sulfur wt%', fmt: s => s.toFixed(2), max: 0.3, spec: '≤0.30' }] },
+];
+const offSpec = (c, v) => v != null && (c.max != null ? v > c.max * (c.max > 0 ? 1.001 : 1) : v < c.min);
+
+function qualityHtml(s) {
+  if (!s.hasCrude) return '<p class="sheet-sub">Choose a crude (Crude button above the flowsheet) to see finished-product quality.</p>';
+  const missing = new Set();
+  const cards = PRODUCTS.map(prod => {
+    const pool = s.blend.find(p => p.id === prod.id);
+    if (!pool) return `<div class="pool"><div class="pool-h"><b>${prod.label}</b><span>not produced</span></div></div>`;
+    const cell = (c, q, check) => {
+      const v = q?.[c.key];
+      if (v == null) { if (check) missing.add(c.head); return '<td class="na">–</td>'; }
+      return `<td class="${check && offSpec(c, v) ? 'bad' : ''}">${c.fmt(v)}</td>`;
+    };
+    const bad = prod.cols.filter(c => offSpec(c, pool.q?.[c.key])).map(c => c.head.replace(/ (vol%|wt%|ppm|mm|°C)$/, ''));
+    const unknown = prod.cols.filter(c => pool.q?.[c.key] == null).length;
+    const verdict = bad.length ? `<span class="tag bad">Off spec: ${bad.join(', ')}</span>`
+      : unknown ? '<span class="tag">Incomplete data</span>' : '<span class="tag ok">On spec</span>';
+    return `<div class="pool">
+      <div class="pool-h"><b>${prod.label}</b><span>${int(pool.bpd)} bpd${pool.ron ? ` · RON ≈ ${pool.ron.toFixed(1)}` : ''}</span></div>
+      ${verdict}
+      <table class="bal qual"><thead><tr><th>Stream</th><th>vol%</th>${prod.cols.map(c => `<th>${c.head}</th>`).join('')}</tr></thead><tbody>
+        ${pool.items.map(i => `<tr><td><i class="sw" style="background:${i.color}"></i>${i.unit} · ${i.stream}</td><td>${(i.bpd / (pool.bpd || 1) * 100).toFixed(0)}</td>${prod.cols.map(c => cell(c, i.q, false)).join('')}</tr>`).join('')}
+        <tr class="sum"><td>Finished blend</td><td>100</td>${prod.cols.map(c => cell(c, pool.q, true)).join('')}</tr>
+        <tr class="diff"><td>Specification</td><td></td>${prod.cols.map(c => `<td>${c.spec}</td>`).join('')}</tr>
+      </tbody></table>
+      <p class="sheet-sub">${prod.note}</p>
+    </div>`;
+  }).join('');
+  return `${cards}
+    ${missing.size ? `<p class="sheet-sub bad">No data for: ${[...missing].join(', ')}. ${s.libraryCrude ? 'If the crude table was imported before this update, import it again (Crude button).' : 'This assay does not report it; a crude from the assay table does.'}</p>` : ''}
+    <p class="sheet-sub">Straight-run values come from the crude assay. Values for cracked, reformed and treated streams are typical screening assumptions. Blending is by volume (sulfur by mass; pour and freeze points through a blending index) and takes no account of additives.</p>`;
 }
 
 function hydrogenHtml(s) {
@@ -200,7 +265,7 @@ function hydrogenHtml(s) {
       ${h.users.map(u => `<tr><td>${u.unit}</td><td>${dec(u.demand)}</td><td>${dec(u.reformer)}</td><td>${dec(u.plant)}</td><td class="${u.short ? 'bad' : ''}">${u.short ? dec(u.short) : '–'}</td></tr>`).join('')}
       <tr class="sum"><td>Total</td><td>${dec(h.total)}</td><td>${dec(h.used)}</td><td>${dec(h.plant)}</td><td class="${h.short ? 'bad' : ''}">${h.short ? dec(h.short) : '–'}</td></tr>
     </tbody></table>
-    <p class="sheet-sub">All in MMscf/d. Surplus reformer hydrogen (to fuel): ${dec(h.surplus)}.${h.short ? ' To close the shortfall, pipe a hydrogen plant’s “Makeup H2” to the unit.' : ''}</p>`;
+    <p class="sheet-sub">All in MMscf/d. Surplus reformer hydrogen (to fuel): ${dec(h.surplus)}.${h.plant > 0.05 ? ` The H₂ plant takes ${dec(h.ng)} MMscf/d of natural gas as feed.` : ''}${h.short ? ' To close the shortfall, pipe a hydrogen plant’s “Makeup H2” to the unit.' : ''}</p>`;
 }
 
 function massHtml(s) {
@@ -227,9 +292,45 @@ function massHtml(s) {
     <p class="sheet-sub">Liquid volume ${gain >= 0 ? 'gain' : 'loss'}: ${Math.abs(gain).toFixed(1)}%. Masses use typical stream densities${s.assaySg ? ' (crude and CDU/VDU cuts from the assay)' : ''} and a fuel-gas molecular weight of ${MW.gas}. The unaccounted line covers sulfur and water removed, streams that are not estimated, and yield assumptions that do not close exactly.</p>`;
 }
 
+function energyHtml(s) {
+  const e = s.energy;
+  if (!e.units.length) return '<p class="sheet-sub">No unit with a feed yet.</p>';
+  const stat = (k, v, u) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="u">${u}</div></div>`;
+  const cell = v => Math.abs(v) < 0.05 ? '–' : dec2(v);
+  const flows = (title, list, sum, of) => `<table class="bal"><thead><tr><th>${title}</th><th>MMBtu/d</th><th>%</th></tr></thead><tbody>
+    ${list.map(x => `<tr><td>${esc(x.label)}</td><td>${int(x.mmbtu)}</td><td>${pct(x.mmbtu, of)}</td></tr>`).join('')}
+    <tr class="sum"><td>${sum[0]}</td><td>${int(sum[1])}</td><td>${pct(sum[1], of)}</td></tr></tbody></table>`;
+  const f = e.fuel;
+  const source = (label, v, note = '') => v > 0.5 ? `<tr><td>${label}${note}</td><td>${int(v)}</td></tr>` : '';
+  const assumed = e.units.filter(u => u.assumed).map(u => u.label);
+  return `
+    <div class="stat-row">
+      ${stat('Energy use', int(e.use), 'MMBtu/d')}
+      ${e.perBbl != null ? stat('Intensity', int(e.perBbl), 'MBtu per bbl crude') : ''}
+      ${e.efficiency != null ? stat('Efficiency', e.efficiency.toFixed(1) + '%', 'products / energy in') : ''}
+    </div>
+    <table class="bal"><thead><tr><th>Unit</th><th>Fuel MMBtu/d</th><th>Power MWh/d</th><th>Steam klb/d</th><th>Total MMBtu/d</th></tr></thead><tbody>
+      ${e.units.map(u => `<tr><td>${u.label}${u.assumed ? '&nbsp;*' : ''}</td><td>${cell(u.fuel + u.coke)}</td><td>${cell(u.power / 1000)}</td><td>${cell(u.steam / 1000)}</td><td>${int(u.total)}</td></tr>`).join('')}
+      <tr class="sum"><td>Total</td><td>${cell(e.fired + e.coke)}</td><td>${cell(e.power / 1000)}</td><td>${cell(e.steam / 1000)}</td><td>${int(e.use)}</td></tr>
+    </tbody></table>
+    <table class="bal"><thead><tr><th>Fuel supply</th><th>MMBtu/d</th></tr></thead><tbody>
+      ${source('Coke burned in FCC regenerator', f.coke)}
+      ${source('Refinery fuel gas', f.gas)}
+      ${source('Spare reformer hydrogen', f.h2)}
+      ${source('Natural gas bought as fuel', f.bought, ` (${dec(f.ngFuel)} MMscf/d)`)}
+      <tr class="sum"><td>Total fuel, incl. ${int(f.boiler)} for steam boilers</td><td>${int(f.need + f.coke)}</td></tr>
+    </tbody></table>
+    ${f.ngFeed + f.ngFuel > 0.05 ? `<p class="sheet-sub">Natural gas bought: ${dec(f.ngFeed)} MMscf/d as hydrogen plant feed + ${dec(f.ngFuel)} MMscf/d as fuel = <b>${dec(f.ngFeed + f.ngFuel)} MMscf/d</b>.</p>` : ''}
+    ${flows('Energy in', e.inputs, ['Total in', e.inT], e.inT)}
+    ${flows('Energy out', [...e.outputs, ...e.used], ['Total out', e.inT], e.inT)}
+    <p class="sheet-sub">Unit consumption factors are from the 5th edition of Gary, Handwerk &amp; Kaiser${assumed.length ? `; * ${assumed.join(', ')} ${assumed.length > 1 ? 'use' : 'uses'} assumed values` : ''}. Unit totals count electricity at 9,000 Btu of fuel per kWh and steam at 1.2 MMBtu per 1,000 lb; the in/out table counts electricity as delivered. Heating values are net. Negative steam is export. The last line of the in/out table is the balancing figure; it can be slightly negative because the yields do not close exactly. The gas plant and utility offsites (cooling water, tankage, flare) are not included.</p>`;
+}
+
 export function reportHtml(s) {
   const section = (id, title, body) => `<section class="report" id="${id}"><h2>${title}</h2>${body}</section>`;
-  return section('rep-blend', 'Product blending', `<p class="sheet-sub">Every stream that is not sent to another unit lands in a product pool. Change the pool to re-blend it.</p>${blendHtml(s)}`)
+  return section('rep-quality', 'Finished product quality', qualityHtml(s))
+    + section('rep-blend', 'Product blending', `<p class="sheet-sub">Every stream that is not sent to another unit lands in a product pool. Change the pool to re-blend it.</p>${blendHtml(s)}`)
     + section('rep-h2', 'Hydrogen balance', hydrogenHtml(s))
-    + section('rep-mass', 'Overall material balance', massHtml(s));
+    + section('rep-mass', 'Overall material balance', massHtml(s))
+    + section('rep-energy', 'Energy balance', energyHtml(s));
 }

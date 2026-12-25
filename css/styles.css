@@ -353,7 +353,8 @@ button.sheet-kv .v { color: var(--accent); }
 .fld { display: block; font-size: 12px; color: var(--text-dim); margin: 10px 4px 6px; }
 
 /* reports under the flowsheet */
-.fs-jump { display: flex; gap: 8px; padding: 9px 10px; justify-content: center; }
+.fs-jump { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 8px; justify-content: center; }
+.fs-jump .btn { padding: 8px 11px; white-space: nowrap; min-height: 0; }
 .fs-reports { max-width: 760px; margin: 0 auto; padding: 0 10px 8px; }
 .report { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 12px; margin-bottom: 12px; scroll-margin-top: calc(var(--appbar-h) + env(safe-area-inset-top) + 8px); }
 .report h2 { font-size: 15px; margin: 0 2px 8px; }
@@ -404,3 +405,15 @@ table.bal td.bad, .sheet-sub.bad { color: var(--danger); font-weight: 700; }
 .cr-list { max-height: 34vh; overflow-y: auto; margin: 8px 0; padding-right: 2px; border-bottom: 1px solid var(--border); }
 .dest-row .pick .note { color: var(--warn); }
 #crDrop { margin-top: 8px; width: 100%; }
+
+/* finished product quality */
+table.bal.qual { font-size: 11.5px; table-layout: auto; }
+table.bal.qual th { font-size: 9.5px; letter-spacing: 0.2px; vertical-align: bottom; }
+table.bal.qual th, table.bal.qual td { padding: 5px 2px; }
+table.bal.qual td .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+table.bal.qual td.na { color: var(--text-dim); }
+.tag { display: inline-block; margin: 5px 0 2px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: var(--bg-elev); color: var(--text-dim); }
+.tag.ok { background: rgba(12,122,67,0.12); color: var(--ok); }
+.tag.bad { background: rgba(194,59,59,0.12); color: var(--danger); }
+.b-in.ext { cursor: default; }
+.report .stat-row { margin: 4px 0 10px; }
