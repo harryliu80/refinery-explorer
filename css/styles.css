@@ -202,11 +202,11 @@ table.data td .sub { display: block; font-size: 11.5px; color: var(--text-dim); 
 }
 .fs-canvas { position: absolute; top: 0; left: 0; width: 3000px; height: 3000px; transform-origin: 0 0; }
 .fs-edges { position: absolute; top: 0; left: 0; width: 3000px; height: 3000px; pointer-events: none; }
-.fs-edges path.edge { stroke-width: 2.5; fill: none; }
-.fs-edges path.edge.selected { stroke-width: 4; }
+.fs-edges path.edge { stroke-width: 2.5; fill: none; stroke-opacity: 0.8; }
+.fs-edges path.edge.selected { stroke-opacity: 1; }
 
 .fs-block {
-  position: absolute; width: 196px; background: var(--bg-card);
+  position: absolute; width: 226px; background: var(--bg-card);
   border: 1.5px solid var(--border); border-radius: 12px;
   cursor: grab; user-select: none; -webkit-user-select: none;
   box-shadow: 0 3px 10px rgba(23,32,46,0.10); touch-action: none;
@@ -230,6 +230,9 @@ table.data td .sub { display: block; font-size: 11.5px; color: var(--text-dim); 
 .b-in::before { content: ""; width: 7px; height: 12px; border-radius: 0 3px 3px 0; background: var(--sc); }
 .b-in .nm { font-weight: 600; }
 .b-in .src { margin-left: auto; color: var(--text-dim); font-size: 9.5px; }
+.b-in .fl, .b-out .fl { min-width: 40px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.b-out .fl { color: var(--text); }
+.b-out.final .fl { color: var(--text-dim); }
 .b-in.selected { background: var(--accent-soft); }
 .b-out { position: relative; justify-content: flex-end; padding-right: 13px; gap: 6px; }
 .b-out .nm { border-bottom: 2.5px solid var(--sc); padding-bottom: 1px; }
@@ -323,14 +326,28 @@ table.data td .sub { display: block; font-size: 11.5px; color: var(--text-dim); 
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
 .sheet-sub { font-size: 12.5px; color: var(--text-dim); margin: 0 4px 10px; line-height: 1.45; }
 .dest-k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--text-dim); margin: 14px 2px 6px; }
-.dest-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 7px 10px; margin-bottom: 6px; cursor: pointer; color: var(--text); font: inherit; }
+.dest-row { display: flex; align-items: center; gap: 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 7px 10px; margin-bottom: 6px; }
 .dest-row.on { border-color: var(--ok); background: #eef9f3; }
 .dest-row .proc-abbr { width: 38px; min-height: 44px; }
 .dest-row .proc-abbr .eq-icon { width: 27px; height: 34px; }
 .dest-row .proc-abbr .ab { display: none; }
 .dest-row .dn { display: flex; flex-direction: column; font-size: 13px; min-width: 0; }
 .dest-row .dn span { font-size: 11.5px; color: var(--text-dim); }
-.dest-row .da { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.dest-row .share { margin-left: auto; display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 600; }
+.share-in { width: 62px; font-size: 16px; font-weight: 700; text-align: right; padding: 7px 6px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+.share ~ .da { margin-left: 0; }
+.dest-row .da { margin-left: auto; font: inherit; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; background: none; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; cursor: pointer; }
 .dest-row.on .da { color: var(--ok); }
 button.sheet-kv { width: 100%; background: none; border: none; border-bottom: 1px solid var(--border); font: inherit; font-size: 13.5px; color: var(--text); cursor: pointer; text-align: left; }
 button.sheet-kv .v { color: var(--accent); }
+
+.fs-block .b-cap.over { color: var(--danger); font-weight: 700; }
+.fs-block .b-h2 { font-size: 10px; color: #a32f63; margin-top: 2px; }
+.fs-nci { max-width: calc(100% - 80px); }
+.h2bal { font-size: 11px; color: var(--text); margin-top: 5px; max-width: 220px; line-height: 1.4; }
+.h2bal b { color: #a32f63; }
+.h2bal .short { display: block; color: var(--danger); font-weight: 700; }
+.btn.size { margin-top: 7px; padding: 7px 10px; font-size: 12px; width: 100%; }
+.flow-total { font-size: 13px; color: var(--text-dim); margin: 0 4px 10px; }
+.flow-total b { font-size: 20px; color: var(--text); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.fld { display: block; font-size: 12px; color: var(--text-dim); margin: 10px 4px 6px; }

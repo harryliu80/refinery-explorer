@@ -3,14 +3,18 @@ import { CAT_COLORS, abbrTile } from './app.js';
 import { save, load } from './store.js';
 import { cutOf } from './cuts.js';
 import { icon } from './schematic.js';
+import { balance, edgeKey, isH2Stream, yieldOf, h2UseOf, addLink, removeLink, setShare } from './balance.js';
+import { PRESETS } from './presets.js';
 
-const BLOCK_W = 196;
+const BLOCK_W = 226;
 const GAP = 22;
-const COL_W = 290;
+const COL_W = 330;
+const GAS_UNITS = ['gasplant', 'amine', 'sru', 'h2'];   // no bpd basis
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 let S = null;          // {v:2, blocks:[{uid,pid,x,y,cap}], edges:[{from,s,to}], view:{x,y,scale}}
 let DATA = null;
+let BAL = null;        // stream balance of the current flowsheet
 let els = {};          // DOM refs
 let selected = null;   // {type:'block'|'edge', key}
 let uidCounter = 1;
@@ -27,7 +31,10 @@ const procById = id => DATA.processes.find(p => p.id === id);
 const procOf = block => procById(block.pid);
 const blockByUid = uid => S.blocks.find(b => b.uid === uid);
 const streamOf = (pid, s) => procById(pid).products.find(pr => pr.short === s);
-const edgeKey = e => `${e.from}|${e.s}|${e.to}`;
+
+const num = v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v >= 10 || v === 0 ? String(Math.round(v)) : v.toFixed(1);
+const fmtFlow = f => !f ? '–' : f.u === 'bpd' ? num(f.v) : `${num(f.v)} ${f.u === 't/d' ? 't/d' : 'MMscf'}`;
+const fmtFlowLong = f => !f ? 'not estimated' : `${f.v >= 100 ? Math.round(f.v).toLocaleString('en-US') : num(f.v)} ${f.u}`;
 
 // older saves connected unit to unit: pick the stream that can feed the target
 function migrate(state) {
@@ -43,10 +50,17 @@ function migrate(state) {
   return state;
 }
 
+function fillShares(state) {
+  for (const e of state.edges) {
+    if (e.share == null) e.share = Math.round(1000 / state.edges.filter(x => x.from === e.from && x.s === e.s).length) / 10;
+  }
+  return state;
+}
+
 export async function renderFlowsheet(view, titleEl, data) {
   DATA = data;
   titleEl.textContent = 'Flowsheet Builder';
-  S = migrate(load('flowsheet', null) || defaultState());
+  S = fillShares(migrate(load('flowsheet', null) || defaultState()));
   uidCounter = 1 + S.blocks.reduce((m, b) => Math.max(m, parseInt(b.uid.slice(1)) || 0), 0);
   selected = null;
 
@@ -77,6 +91,8 @@ export async function renderFlowsheet(view, titleEl, data) {
         <div class="k">Nelson Complexity Index</div>
         <div class="v" id="nciValue">–</div>
         <div class="hint" id="nciHint"></div>
+        <div class="h2bal" id="h2Bal"></div>
+        <button class="btn size" id="btnSize" style="display:none">Size units to feed</button>
       </div>
       <div class="fs-zoom">
         <button class="btn" id="zoomIn">+</button>
@@ -93,6 +109,8 @@ export async function renderFlowsheet(view, titleEl, data) {
     blockLayer: view.querySelector('#blockLayer'),
     nci: view.querySelector('#nciValue'),
     nciHint: view.querySelector('#nciHint'),
+    h2Bal: view.querySelector('#h2Bal'),
+    btnSize: view.querySelector('#btnSize'),
     btnDelete: view.querySelector('#btnDelete'),
     emptyHint: view.querySelector('#emptyHint'),
   };
@@ -104,6 +122,7 @@ export async function renderFlowsheet(view, titleEl, data) {
     if (confirm('Remove all blocks and connections?')) { S = defaultState(); selected = null; redrawAll(); persist(); }
   };
   els.btnDelete.onclick = deleteSelected;
+  els.btnSize.onclick = sizeToFeed;
   view.querySelector('#zoomIn').onclick = () => zoomBy(1.2);
   view.querySelector('#zoomOut').onclick = () => zoomBy(1 / 1.2);
   view.querySelector('#zoomFit').onclick = fitView;
@@ -120,11 +139,13 @@ export async function renderFlowsheet(view, titleEl, data) {
 /* ================= rendering ================= */
 
 function redrawAll() {
+  BAL = balance(S.blocks, S.edges, procById);
   els.blockLayer.innerHTML = '';
   for (const b of S.blocks) els.blockLayer.appendChild(makeBlockEl(b));
   drawEdges();
   applyView();
   updateNCI();
+  updateBalancePanel();
   updateSelectionUI();
   els.emptyHint.style.display = S.blocks.length ? 'none' : 'block';
 }
@@ -146,9 +167,11 @@ function makeBlockEl(b) {
 
   const ins = inletsOf(b.uid).map(e => {
     const src = procOf(blockByUid(e.from));
-    const color = cutOf(streamOf(src.id, e.s).name).color;
-    return `<div class="b-in" data-key="${edgeKey(e)}" style="--sc:${color}">
-      <span class="nm">${e.s}</span><span class="src">${src.abbr}</span></div>`;
+    const pr = streamOf(src.id, e.s);
+    const cut = !isH2Stream(pr) && e.share < 100 ? ` ${e.share}%` : '';
+    return `<div class="b-in" data-key="${edgeKey(e)}" style="--sc:${cutOf(pr.name).color}">
+      <span class="nm">${e.s}</span><span class="src">${src.abbr}${cut}</span>
+      <span class="fl">${fmtFlow(BAL.edgeFlow[edgeKey(e)])}</span></div>`;
   }).join('');
 
   const outs = p.products.map(pr => {
@@ -157,6 +180,7 @@ function makeBlockEl(b) {
     return `<div class="b-out ${cls}" data-s="${pr.short}" style="--sc:${cutOf(pr.name).color}">
       ${n > 1 ? `<span class="split">split ${n}</span>` : ''}
       <span class="nm">${pr.short}</span>
+      <span class="fl">${fmtFlow(BAL.flows[`${b.uid}|${pr.short}`])}</span>
       <span class="port out"></span></div>`;
   }).join('');
 
@@ -166,7 +190,8 @@ function makeBlockEl(b) {
       ${icon(p.id)}
       <div class="b-abbr">${p.abbr} <span class="b-nf">${p.nelson_factor ?? ''}</span></div>
       <div class="b-name">${p.name}</div>
-      <div class="b-cap">${b.cap ? fmtCap(b.cap) : 'tap to set capacity'}</div>
+      <div class="b-cap ${overloaded(b) ? 'over' : ''}">${capLine(b)}</div>
+      ${BAL.h2.demand[b.uid] ? `<div class="b-h2">H&#8322; use ${num(BAL.h2.demand[b.uid])} MMscf/d</div>` : ''}
     </div>
     ${ins ? `<div class="b-ins">${ins}</div>` : ''}
     <div class="b-outs">${outs}</div>`;
@@ -175,6 +200,30 @@ function makeBlockEl(b) {
 }
 
 function fmtCap(c) { return c.toLocaleString('en-US') + ' bpd'; }
+
+const sizable = b => BAL.fed.has(b.uid) && !GAS_UNITS.includes(b.pid) && BAL.feed[b.uid] > 0;
+const overloaded = b => sizable(b) && BAL.feed[b.uid] > (b.cap || 0) * 1.02;
+
+function capLine(b) {
+  if (b.pid === 'h2') return `makes ${num(BAL.h2.plant && BAL.flows[`${b.uid}|Makeup H2`]?.v || 0)} MMscf/d`;
+  if (GAS_UNITS.includes(b.pid)) return 'gas / sulfur service';
+  if (!b.cap && !sizable(b)) return 'tap to set capacity';
+  return sizable(b) ? `feed ${num(BAL.feed[b.uid])} · cap ${num(b.cap || 0)} bpd` : fmtCap(b.cap);
+}
+
+function sizeToFeed() {
+  for (const b of S.blocks) if (sizable(b)) b.cap = Math.max(500, Math.ceil(BAL.feed[b.uid] / 500 - 0.02) * 500);
+  redrawAll();
+  persist();
+}
+
+function updateBalancePanel() {
+  const h = BAL.h2;
+  els.h2Bal.innerHTML = !h.total ? '' : `<b>H&#8322;</b> need ${num(h.total)} · reformer ${num(h.reformerUsed)} · plant ${num(h.plant)} MMscf/d`
+    + (h.short ? `<span class="short">${num(h.short)} not supplied</span>` : '');
+  const off = S.blocks.some(b => sizable(b) && Math.abs(BAL.feed[b.uid] - (b.cap || 0)) > BAL.feed[b.uid] * 0.02 + 500);
+  els.btnSize.style.display = off ? '' : 'none';
+}
 
 const blockEl = uid => els.blockLayer.querySelector(`.fs-block[data-uid="${uid}"]`);
 
@@ -201,15 +250,19 @@ function svgPath(attrs) {
 
 function drawEdges() {
   els.edges.innerHTML = '';
+  const liquid = Object.values(BAL.edgeFlow).filter(f => f?.u === 'bpd').map(f => f.v);
+  const max = Math.max(1, ...liquid);
   for (const e of S.edges) {
     const from = blockByUid(e.from), to = blockByUid(e.to);
     const key = edgeKey(e);
     const isSel = selected && selected.type === 'edge' && selected.key === key;
     const color = isSel ? '#111827' : cutOf(streamOf(from.pid, e.s).name).color;
     const d = curve(outPos(from, e.s), inPos(to, key));
+    const flow = BAL.edgeFlow[key];
+    const width = flow?.u === 'bpd' ? 1.4 + 6.6 * Math.sqrt(flow.v / max) : 2;
 
     els.edges.appendChild(svgPath({ d, class: 'edge' + (isSel ? ' selected' : ''), stroke: color,
-      'marker-end': `url(#${arrowFor(color)})` }));
+      'marker-end': `url(#${arrowFor(color)})`, style: `stroke-width:${width.toFixed(1)}` }));
     const hit = svgPath({ d, class: 'edge-hit' });
     hit.addEventListener('pointerdown', ev => { ev.stopPropagation(); selectEdge(key); });
     els.edges.appendChild(hit);
@@ -220,7 +273,7 @@ function arrowFor(color) {
   const id = 'arrow-' + color.slice(1);
   if (!els.defs.querySelector('#' + id)) {
     els.defs.insertAdjacentHTML('beforeend', `
-      <marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
         <path d="M 0 0 L 10 5 L 0 10 z" fill="${color}"></path>
       </marker>`);
   }
@@ -255,9 +308,9 @@ function tidyOverlaps() {
 /* ================= connections ================= */
 
 function toggleLink(from, s, to) {
-  const i = S.edges.findIndex(e => e.from === from && e.s === s && e.to === to);
-  if (i >= 0) S.edges.splice(i, 1);
-  else S.edges.push({ from, s, to });
+  const found = S.edges.find(e => e.from === from && e.s === s && e.to === to);
+  if (found) removeLink(S.edges, found);
+  else addLink(S.edges, from, s, to);
   redrawAll();
   tidyOverlaps();
   persist();
@@ -301,13 +354,16 @@ function updateSelectionUI() {
 
 function removeBlock(uid) {
   S.blocks = S.blocks.filter(b => b.uid !== uid);
-  S.edges = S.edges.filter(e => e.from !== uid && e.to !== uid);
+  for (const e of S.edges.filter(x => x.to === uid)) removeLink(S.edges, e);
+  S.edges = S.edges.filter(e => e.from !== uid);
 }
 
 function deleteSelected() {
   if (!selected) return;
-  if (selected.type === 'edge') S.edges = S.edges.filter(e => edgeKey(e) !== selected.key);
-  else removeBlock(selected.key);
+  if (selected.type === 'edge') {
+    const e = S.edges.find(x => edgeKey(x) === selected.key);
+    if (e) removeLink(S.edges, e);
+  } else removeBlock(selected.key);
   selected = null;
   redrawAll();
   persist();
@@ -523,44 +579,94 @@ function drawer(html) {
   return { el: d, close };
 }
 
+function yieldField(b, p, pr) {
+  if (pr.unit == null) return `<p class="sheet-sub">Quantity not estimated for this stream (depends on composition or sulfur content).</p>`;
+  if (b.pid === 'h2') return `<p class="sheet-sub">The plant makes whatever the reformer gas does not cover.</p>`;
+  const basis = { vol: 'vol% of', gas: 'scf per bbl of', h2: 'scf per bbl of', wt: 'wt% of' }[pr.unit];
+  return `<label class="fld">Yield &mdash; ${basis} ${p.abbr} feed
+      <input class="cap-input" id="yInput" type="number" inputmode="decimal" min="0" step="0.1" value="${yieldOf(b, pr) ?? ''}" placeholder="${pr.yield ?? ''}"></label>
+    <p class="sheet-sub">Default ${pr.yield}: ${pr.book ? 'from the book' : 'a typical estimate, adjust to your crude or case'}. Clear the box to restore it.</p>`;
+}
+
 function openStreamSheet(uid, s) {
   const b = blockByUid(uid);
   const p = procOf(b);
   const pr = streamOf(b.pid, s);
+  const h2 = isH2Stream(pr);
   const { el, close } = drawer(`
     <h3><span class="sw" style="background:${cutOf(pr.name).color}"></span>${p.abbr} &middot; ${pr.short}</h3>
     <p class="sheet-sub">${pr.name}${pr.dest ? ` &rarr; ${pr.dest}` : ''}</p>
+    <div class="flow-total">Flow <b id="shFlow"></b></div>
+    ${yieldField(b, p, pr)}
     <div id="destList"></div>
     <div class="sheet-actions"><button class="btn primary" id="shDone">Done</button></div>`);
 
   const list = el.querySelector('#destList');
+  const linkTo = to => S.edges.find(e => e.from === uid && e.s === s && e.to === to);
+
+  // values only, so typing in a box never loses focus
+  const update = () => {
+    el.querySelector('#shFlow').textContent = fmtFlowLong(BAL.flows[`${uid}|${s}`]);
+    list.querySelectorAll('.dest-row.on').forEach(row => {
+      const e = linkTo(row.dataset.to);
+      const input = row.querySelector('.share-in');
+      if (input && input !== document.activeElement) input.value = e.share;
+      row.querySelector('.dflow').textContent = fmtFlowLong(BAL.edgeFlow[edgeKey(e)]);
+    });
+    const rest = el.querySelector('#rest');
+    if (rest) {
+      const left = Math.round((100 - S.edges.filter(e => e.from === uid && e.s === s).reduce((t, e) => t + e.share, 0)) * 10) / 10;
+      const flow = BAL.flows[`${uid}|${s}`];
+      rest.textContent = left > 0.2 ? `Not routed: ${left}%${flow ? ' · ' + fmtFlowLong({ v: flow.v * left / 100, u: flow.u }) : ''} leaves as product` : '';
+    }
+  };
+
   const render = () => {
     if (!pr.to.length) {
       list.innerHTML = `<p class="sheet-sub">Finished or outgoing stream: it leaves the flowsheet here.</p>`;
-      return;
+      return update();
     }
-    list.innerHTML = `<div class="dest-k">Send this stream to</div>` + pr.to.map(pid => {
+    list.innerHTML = `<div class="dest-k">Send this stream to${h2 ? '' : ' &middot; split %'}</div>` + pr.to.map(pid => {
       const tp = procById(pid);
       const onCanvas = S.blocks.filter(x => x.pid === pid && x.uid !== uid);
       const rows = onCanvas.length ? onCanvas : [null];
       return rows.map((t, i) => {
-        const on = t && S.edges.some(e => e.from === uid && e.s === s && e.to === t.uid);
-        const label = on ? '✓ Connected' : t ? 'Connect' : '+ Add & connect';
-        return `<button class="dest-row ${on ? 'on' : ''}" data-pid="${pid}" data-to="${t ? t.uid : ''}">
+        const on = t && linkTo(t.uid);
+        const label = on ? '✓ On' : t ? 'Connect' : '+ Add';
+        return `<div class="dest-row ${on ? 'on' : ''}" data-pid="${pid}" data-to="${t ? t.uid : ''}">
           ${abbrTile(tp)}
-          <span class="dn"><b>${tp.abbr}${onCanvas.length > 1 ? ' #' + (i + 1) : ''}</b><span>${tp.name}</span></span>
-          <span class="da">${label}</span></button>`;
+          <span class="dn"><b>${tp.abbr}${onCanvas.length > 1 ? ' #' + (i + 1) : ''}</b><span>${on ? '<span class="dflow"></span>' : tp.name}</span></span>
+          ${on && !h2 ? `<label class="share"><input class="share-in" type="number" inputmode="decimal" min="0" max="100" step="5" aria-label="Split percent to ${tp.abbr}">%</label>` : ''}
+          <button class="da">${label}</button></div>`;
       }).join('');
-    }).join('');
+    }).join('') + (h2 ? '' : `<p class="sheet-sub" id="rest"></p>`);
+    update();
   };
   render();
 
+  const apply = () => { redrawAll(); tidyOverlaps(); persist(); update(); };
+
   list.addEventListener('click', ev => {
-    const row = ev.target.closest('.dest-row');
-    if (!row) return;
+    const btn = ev.target.closest('.da');
+    if (!btn) return;
+    const row = btn.closest('.dest-row');
     const to = row.dataset.to || addBlock(row.dataset.pid, b).uid;
     toggleLink(uid, s, to);
     render();
+  });
+  list.addEventListener('input', ev => {
+    if (!ev.target.classList.contains('share-in') || ev.target.value === '') return;
+    setShare(S.edges, linkTo(ev.target.closest('.dest-row').dataset.to), parseFloat(ev.target.value) || 0);
+    apply();
+  });
+  // show the clamped value once the box is left
+  list.addEventListener('focusout', () => setTimeout(update, 0));
+  el.querySelector('#yInput')?.addEventListener('input', ev => {
+    const v = parseFloat(ev.target.value);
+    b.y = b.y || {};
+    if (Number.isFinite(v) && v >= 0) b.y[s] = v;
+    else delete b.y[s];
+    apply();
   });
   el.querySelector('#shDone').onclick = close;
 }
@@ -618,12 +724,12 @@ function openBlockSheet(uid) {
 
   const inlets = inletsOf(uid).map(e => {
     const src = procOf(blockByUid(e.from));
-    return `<div class="sheet-kv"><span class="k"><span class="sw" style="background:${cutOf(streamOf(src.id, e.s).name).color}"></span>${e.s}</span><span class="v">from ${src.abbr}</span></div>`;
+    return `<div class="sheet-kv"><span class="k"><span class="sw" style="background:${cutOf(streamOf(src.id, e.s).name).color}"></span>${e.s}</span><span class="v">from ${src.abbr} &middot; ${fmtFlowLong(BAL.edgeFlow[edgeKey(e)])}</span></div>`;
   }).join('') || `<p class="sheet-sub">No inlet connected. Typical feed: ${p.feed.typical[0]}.</p>`;
 
   const outlets = p.products.map(pr => {
     const to = S.edges.filter(e => e.from === uid && e.s === pr.short).map(e => procOf(blockByUid(e.to)).abbr);
-    const where = to.length ? '→ ' + to.join(' + ') : pr.to.length ? 'choose ›' : 'product';
+    const where = fmtFlowLong(BAL.flows[`${uid}|${pr.short}`]) + (to.length ? ' → ' + to.join(' + ') : pr.to.length ? ' ›' : '');
     return `<button class="sheet-kv stream" data-s="${pr.short}"><span class="k"><span class="sw" style="background:${cutOf(pr.name).color}"></span>${pr.short}</span><span class="v">${where}</span></button>`;
   }).join('');
 
@@ -632,6 +738,9 @@ function openBlockSheet(uid) {
     <label style="font-size:12px;color:var(--text-dim);display:block">Unit capacity (bpd)
       <input class="cap-input" id="capInput" type="number" inputmode="numeric" min="0" step="1000" value="${b.cap || ''}" placeholder="e.g. 100000">
     </label>
+    ${sizable(b) ? `<p class="sheet-sub">Streams deliver ${Math.round(BAL.feed[uid]).toLocaleString('en-US')} bpd (${b.cap ? Math.round(BAL.feed[uid] / b.cap * 100) + '% of capacity' : 'no capacity set'}).</p>` : ''}
+    ${p.h2_use ? `<label class="fld">Hydrogen consumption, scf per bbl of feed (${p.h2_use_book ? 'book' : 'typical estimate'}: ${p.h2_use})
+      <input class="cap-input" id="h2Input" type="number" inputmode="numeric" min="0" step="50" value="${h2UseOf(b, p)}"></label>` : ''}
     <div class="dest-k">Inlet streams</div>${inlets}
     <div class="dest-k">Outlet streams</div>${outlets}
     <div class="dest-k">Unit data</div>
@@ -647,6 +756,9 @@ function openBlockSheet(uid) {
   const capInput = el.querySelector('#capInput');
   const commit = () => {
     b.cap = parseInt(capInput.value) || 0;
+    const h2v = parseFloat(el.querySelector('#h2Input')?.value);
+    if (Number.isFinite(h2v) && h2v >= 0 && h2v !== p.h2_use) b.h2use = h2v;
+    else delete b.h2use;
     redrawAll();
     persist();
   };
@@ -671,11 +783,11 @@ function openPresets() {
     <h3>Load a typical configuration</h3>
     <div class="pal-grid" style="grid-template-columns:1fr">
       <div class="pal-item" data-preset="hydroskimming"><div class="nm"><b>Hydroskimming refinery</b><br>
-        <span style="color:var(--text-dim);font-weight:400">Topping + reformer + hydrotreating. NCI &asymp; 3&ndash;4</span></div></div>
+        <span style="color:var(--text-dim);font-weight:400">Topping + reformer + hydrotreating. NCI &asymp; 3</span></div></div>
       <div class="pal-item" data-preset="cracking"><div class="nm"><b>Cracking (FCC) refinery</b><br>
-        <span style="color:var(--text-dim);font-weight:400">+ VDU, FCC, alkylation. NCI &asymp; 6&ndash;8</span></div></div>
+        <span style="color:var(--text-dim);font-weight:400">+ VDU, FCC, alkylation. NCI &asymp; 7</span></div></div>
       <div class="pal-item" data-preset="coking"><div class="nm"><b>Deep-conversion coking refinery</b><br>
-        <span style="color:var(--text-dim);font-weight:400">+ coker, hydrocracker (VGO split FCC / HCU), H&#8322; plant, SRU. NCI &asymp; 9&ndash;13</span></div></div>
+        <span style="color:var(--text-dim);font-weight:400">+ coker, hydrocracker (VGO split FCC / HCU), H&#8322; plant, SRU. NCI &asymp; 9</span></div></div>
     </div>`);
   el.addEventListener('click', e => {
     const item = e.target.closest('.pal-item');
@@ -696,8 +808,9 @@ function loadPreset(name) {
     uid[pid] = newUid();
     S.blocks.push({ uid: uid[pid], pid, x: 20 + c * COL_W, y: 20 + r, cap });
   }));
-  for (const [f, s, t] of P.edges) S.edges.push({ from: uid[f], s, to: uid[t] });
+  for (const [f, s, t, share = 100] of P.edges) S.edges.push({ from: uid[f], s, to: uid[t], share });
   redrawAll();
+  sizeToFeed();
 
   // stack each column now that block heights are known
   P.cols.forEach(col => {
@@ -720,62 +833,3 @@ function loadPreset(name) {
   }
   persist();
 }
-
-const PRESETS = {
-  hydroskimming: {
-    cols: [
-      [['desalter', 100000]],
-      [['cdu', 100000]],
-      [['nht', 22000], ['khds', 15000], ['dhds', 25000]],
-      [['ref', 20000]],
-    ],
-    edges: [
-      ['desalter', 'Desalted crude', 'cdu'],
-      ['cdu', 'Light naphtha', 'nht'], ['cdu', 'Heavy naphtha', 'nht'],
-      ['cdu', 'Kerosene', 'khds'], ['cdu', 'Distillate / AGO', 'dhds'],
-      ['nht', 'HT heavy naph.', 'ref'],
-      ['ref', 'H2 (net gas)', 'nht'], ['ref', 'H2 (net gas)', 'khds'], ['ref', 'H2 (net gas)', 'dhds'],
-    ],
-  },
-  cracking: {
-    cols: [
-      [['desalter', 100000]],
-      [['cdu', 100000]],
-      [['nht', 22000], ['dhds', 30000], ['vdu', 45000]],
-      [['ref', 20000], ['isom', 8000], ['fcc', 32000]],
-      [['alky', 7000]],
-    ],
-    edges: [
-      ['desalter', 'Desalted crude', 'cdu'],
-      ['cdu', 'Light naphtha', 'nht'], ['cdu', 'Heavy naphtha', 'nht'],
-      ['cdu', 'Distillate / AGO', 'dhds'], ['cdu', 'Atm. residue', 'vdu'],
-      ['nht', 'HT heavy naph.', 'ref'], ['nht', 'HT light naph.', 'isom'],
-      ['vdu', 'Light VGO', 'fcc'], ['vdu', 'Heavy VGO', 'fcc'],
-      ['fcc', 'C3/C4 olefins', 'alky'], ['fcc', 'LCO', 'dhds'], ['isom', 'Isobutane', 'alky'],
-      ['ref', 'H2 (net gas)', 'nht'], ['ref', 'H2 (net gas)', 'dhds'],
-    ],
-  },
-  coking: {
-    cols: [
-      [['desalter', 200000]],
-      [['cdu', 200000], ['h2', 0]],
-      [['nht', 45000], ['dhds', 60000], ['vdu', 95000], ['coker', 40000]],
-      [['ref', 40000], ['isom', 15000], ['fcc', 55000], ['hcu', 35000]],
-      [['alky', 12000], ['amine', 0]],
-      [['sru', 0]],
-    ],
-    edges: [
-      ['desalter', 'Desalted crude', 'cdu'],
-      ['cdu', 'Light naphtha', 'nht'], ['cdu', 'Heavy naphtha', 'nht'],
-      ['cdu', 'Distillate / AGO', 'dhds'], ['cdu', 'Atm. residue', 'vdu'],
-      ['vdu', 'Light VGO', 'fcc'], ['vdu', 'Heavy VGO', 'hcu'], ['vdu', 'Vacuum residue', 'coker'],
-      ['nht', 'HT heavy naph.', 'ref'], ['nht', 'HT light naph.', 'isom'],
-      ['coker', 'Coker naphtha', 'nht'], ['coker', 'Coker distillate', 'dhds'], ['coker', 'Coker gas oil', 'fcc'],
-      ['fcc', 'C3/C4 olefins', 'alky'], ['fcc', 'LCO', 'dhds'], ['fcc', 'Decant oil', 'coker'],
-      ['hcu', 'HC heavy naph.', 'ref'], ['hcu', 'HC light naph.', 'isom'],
-      ['isom', 'Isobutane', 'alky'],
-      ['h2', 'Makeup H2', 'hcu'], ['ref', 'H2 (net gas)', 'nht'], ['ref', 'H2 (net gas)', 'dhds'],
-      ['nht', 'Sour off-gas', 'amine'], ['dhds', 'Sour off-gas', 'amine'], ['amine', 'Acid gas', 'sru'],
-    ],
-  },
-};

@@ -87,8 +87,9 @@ async function renderAbout() {
     <div class="card">
       <h3>How to use</h3>
       <p>1. Browse each process: feed, product yields, utility consumption, hydrogen balance, operating cost and investment.</p>
-      <p>2. In the Flowsheet tab, add process blocks, drag them into place, then tap an outlet port followed by an inlet port to connect units into a refinery scheme.</p>
-      <p>3. Tap a block to set its capacity and watch the overall Nelson Complexity Index update.</p>
+      <p>2. In the Flowsheet tab, add units or load a preset. Tap a product stream to choose where it goes, or drag its dot onto another unit. A stream can be split between several units by percentage.</p>
+      <p>3. Flows are computed from the crude capacity, each unit's yields and the split percentages. Tap a stream to change its yield; tap a unit to change capacity or hydrogen use.</p>
+      <p class="note">Flows are a screening estimate on a volume basis, not a rigorous mass balance. Many default yields and hydrogen consumptions are typical assumptions rather than book values (each stream says which). Gas plant, amine and sulfur unit outputs are not estimated.</p>
     </div>`;
   window.scrollTo(0, 0);
 }
