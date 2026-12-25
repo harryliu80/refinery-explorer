@@ -5,6 +5,8 @@ import { cutOf } from './cuts.js';
 import { icon } from './schematic.js';
 import { balance, edgeKey, isH2Stream, yieldOf, h2UseOf, addLink, removeLink, setShare } from './balance.js';
 import { PRESETS } from './presets.js';
+import { activeCrude, openCrudeSheet } from './crude.js';
+import { summarize, reportHtml } from './report.js';
 
 const BLOCK_W = 226;
 const GAP = 22;
@@ -15,6 +17,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 let S = null;          // {v:2, blocks:[{uid,pid,x,y,cap}], edges:[{from,s,to}], view:{x,y,scale}}
 let DATA = null;
 let BAL = null;        // stream balance of the current flowsheet
+let CRUDE = null;      // imported assay in use, or null for the default yields
 let els = {};          // DOM refs
 let selected = null;   // {type:'block'|'edge', key}
 let uidCounter = 1;
@@ -84,6 +87,7 @@ export async function renderFlowsheet(view, titleEl, data) {
       <div class="fs-toolbar">
         <button class="btn primary" id="btnAdd">+ Add unit</button>
         <button class="btn" id="btnPresets">Presets</button>
+        <button class="btn" id="btnCrude">Crude</button>
         <button class="btn danger" id="btnDelete" style="display:none">Delete</button>
         <button class="btn danger" id="btnClear">Clear</button>
       </div>
@@ -99,7 +103,13 @@ export async function renderFlowsheet(view, titleEl, data) {
         <button class="btn" id="zoomOut">&minus;</button>
         <button class="btn" id="zoomFit" style="font-size:12px">Fit</button>
       </div>
-    </div>`;
+    </div>
+    <div class="fs-jump">
+      <button class="btn" data-jump="rep-blend">Blending</button>
+      <button class="btn" data-jump="rep-h2">H&#8322; balance</button>
+      <button class="btn" data-jump="rep-mass">Mass balance</button>
+    </div>
+    <div class="fs-reports" id="fsReports"></div>`;
 
   els = {
     outer: view.querySelector('#fsOuter'),
@@ -113,10 +123,30 @@ export async function renderFlowsheet(view, titleEl, data) {
     btnSize: view.querySelector('#btnSize'),
     btnDelete: view.querySelector('#btnDelete'),
     emptyHint: view.querySelector('#emptyHint'),
+    btnCrude: view.querySelector('#btnCrude'),
+    reports: view.querySelector('#fsReports'),
   };
 
   view.querySelector('#btnAdd').onclick = openPalette;
   view.querySelector('#btnPresets').onclick = openPresets;
+  els.btnCrude.onclick = () => openCrudeSheet(drawer, {
+    onChange: redrawAll,
+    hasOverrides: () => S.blocks.some(b => (b.pid === 'cdu' || b.pid === 'vdu') && b.y && Object.keys(b.y).length),
+    resetOverrides: () => {
+      for (const b of S.blocks) if (b.pid === 'cdu' || b.pid === 'vdu') delete b.y;
+      redrawAll();
+      persist();
+    },
+  });
+  view.querySelectorAll('[data-jump]').forEach(btn => {
+    btn.onclick = () => view.querySelector('#' + btn.dataset.jump)?.scrollIntoView({ behavior: 'smooth' });
+  });
+  els.reports.addEventListener('change', ev => {
+    const key = ev.target.dataset.key;
+    if (!key) return;
+    save('pools', { ...load('pools', {}), [key]: ev.target.value });
+    updateReports();
+  });
   view.querySelector('#btnClear').onclick = () => {
     if (!S.blocks.length) return;
     if (confirm('Remove all blocks and connections?')) { S = defaultState(); selected = null; redrawAll(); persist(); }
@@ -127,6 +157,7 @@ export async function renderFlowsheet(view, titleEl, data) {
   view.querySelector('#zoomOut').onclick = () => zoomBy(1 / 1.2);
   view.querySelector('#zoomFit').onclick = fitView;
 
+  window.scrollTo(0, 0);
   setupPanZoom();
   redrawAll();
   if (S.untidy) {
@@ -139,15 +170,24 @@ export async function renderFlowsheet(view, titleEl, data) {
 /* ================= rendering ================= */
 
 function redrawAll() {
-  BAL = balance(S.blocks, S.edges, procById);
+  CRUDE = activeCrude();
+  BAL = balance(S.blocks, S.edges, procById, CRUDE);
   els.blockLayer.innerHTML = '';
   for (const b of S.blocks) els.blockLayer.appendChild(makeBlockEl(b));
   drawEdges();
   applyView();
   updateNCI();
   updateBalancePanel();
+  updateReports();
   updateSelectionUI();
   els.emptyHint.style.display = S.blocks.length ? 'none' : 'block';
+  els.btnCrude.textContent = 'Crude: ' + (!CRUDE ? 'generic' : CRUDE.name.length > 12 ? CRUDE.name.slice(0, 11) + '…' : CRUDE.name);
+}
+
+function updateReports() {
+  const summary = summarize({ blocks: S.blocks, edges: S.edges, procById, bal: BAL, crude: CRUDE, pools: load('pools', {}) });
+  summary.assaySg = !!CRUDE?.sg;
+  els.reports.innerHTML = reportHtml(summary);
 }
 
 function inletsOf(uid) {
@@ -583,9 +623,12 @@ function yieldField(b, p, pr) {
   if (pr.unit == null) return `<p class="sheet-sub">Quantity not estimated for this stream (depends on composition or sulfur content).</p>`;
   if (b.pid === 'h2') return `<p class="sheet-sub">The plant makes whatever the reformer gas does not cover.</p>`;
   const basis = { vol: 'vol% of', gas: 'scf per bbl of', h2: 'scf per bbl of', wt: 'wt% of' }[pr.unit];
+  const fromAssay = CRUDE?.[b.pid]?.[pr.short];
+  const def = fromAssay ?? pr.yield;
+  const origin = fromAssay != null ? 'from the crude assay' : pr.book ? 'from the book' : 'a typical estimate, adjust to your crude or case';
   return `<label class="fld">Yield &mdash; ${basis} ${p.abbr} feed
-      <input class="cap-input" id="yInput" type="number" inputmode="decimal" min="0" step="0.1" value="${yieldOf(b, pr) ?? ''}" placeholder="${pr.yield ?? ''}"></label>
-    <p class="sheet-sub">Default ${pr.yield}: ${pr.book ? 'from the book' : 'a typical estimate, adjust to your crude or case'}. Clear the box to restore it.</p>`;
+      <input class="cap-input" id="yInput" type="number" inputmode="decimal" min="0" step="0.1" value="${yieldOf(b, pr, CRUDE) ?? ''}" placeholder="${def ?? ''}"></label>
+    <p class="sheet-sub">Default ${def}: ${origin}. Clear the box to restore it.</p>`;
 }
 
 function openStreamSheet(uid, s) {

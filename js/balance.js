@@ -9,15 +9,16 @@ export const edgeKey = e => `${e.from}|${e.s}|${e.to}`;
 
 export const isH2Stream = pr => pr.unit === 'h2';
 
-export function yieldOf(block, pr) {
-  return block.y?.[pr.short] ?? pr.yield ?? null;
+// a yield typed on the unit wins, then the crude assay (CDU/VDU), then the default
+export function yieldOf(block, pr, crude) {
+  return block.y?.[pr.short] ?? crude?.[block.pid]?.[pr.short] ?? pr.yield ?? null;
 }
 
 export function h2UseOf(block, proc) {
   return block.h2use ?? proc.h2_use ?? 0;
 }
 
-export function balance(blocks, edges, procById) {
+export function balance(blocks, edges, procById, crude = null) {
   const byUid = new Map(blocks.map(b => [b.uid, b]));
   const stream = e => procById(byUid.get(e.from).pid).products.find(p => p.short === e.s);
   const liquidIn = new Map(blocks.map(b => [b.uid, []]));
@@ -36,7 +37,7 @@ export function balance(blocks, edges, procById) {
       const inlets = liquidIn.get(b.uid);
       if (!inlets.length) continue;
       const v = inlets.reduce((sum, e) =>
-        sum + feed[e.from] * (yieldOf(byUid.get(e.from), stream(e)) || 0) / 100 * share(e), 0);
+        sum + feed[e.from] * (yieldOf(byUid.get(e.from), stream(e), crude) || 0) / 100 * share(e), 0);
       change = Math.max(change, Math.abs(v - feed[b.uid]));
       feed[b.uid] = v;
     }
@@ -46,7 +47,7 @@ export function balance(blocks, edges, procById) {
   const flows = {};     // `${uid}|${short}` -> {v, u} or null when not estimated
   for (const b of blocks) {
     for (const pr of procById(b.pid).products) {
-      const y = yieldOf(b, pr), f = feed[b.uid];
+      const y = yieldOf(b, pr, crude), f = feed[b.uid];
       let flow = null;
       if (y != null && f) {
         if (pr.unit === 'vol') flow = { v: f * y / 100, u: 'bpd' };
