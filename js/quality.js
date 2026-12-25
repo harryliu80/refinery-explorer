@@ -91,6 +91,10 @@ const RULES = {
   'ether|MTBE / ETBE': clean({ ron: 108 }),
   'ether|C4 raffinate': clean({ ron: 93 }),
 };
+// residue desulfurization: about 87% sulfur, half the carbon residue and 85% of the metals removed
+RULES['ards|HT residue'] = f => ({ s: times(f.s, 0.13), ccr: times(f.ccr, 0.5), metals: times(f.metals, 0.15), n: times(f.n, 0.6), visc: times(f.visc, 0.1) });
+RULES['ards|ARDS naphtha'] = cracked(0.02, { ron: 62, n2a: 55, ...pona(2, 12, 0.5) });
+RULES['ards|ARDS diesel'] = cracked(0.04, { cetane: 42, pour: -10, visc: 4 });
 for (const unit of ['rhc', 'hoil']) {
   RULES[`${unit}|Naphtha`] = cracked(0.02, { ron: 65, n2a: 60, ...pona(2, 12, 0.5) });
   RULES[`${unit}|Kerosene`] = cracked(0.05, { smoke: 18, freeze: -45, pour: -50, visc: 1.5 });
@@ -196,6 +200,7 @@ const LIMITS = {
   fcc: { ccr: 4, metals: 10, n: 800 },
   hcu: { ccr: 1, metals: 5, n: 1000 },
   rhc: { metals: 150 },
+  ards: { metals: 150 },
   hoil: { metals: 1500 },
 };
 const NAMES = { ccr: ['CCR', 'wt%'], metals: ['Ni+V', 'ppm'], n: ['N', 'ppm'] };

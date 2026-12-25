@@ -30,7 +30,7 @@ export const POOLS = [
 const SPEC = { gasoline: [0.001, '10 ppm gasoline'], jet: [0.3, '0.3 wt% jet'], diesel: [0.0015, '15 ppm diesel'], fueloil: [0.5, '0.5 wt% marine fuel'] };
 
 // gravity of an outside feed to a unit that nothing on the canvas supplies
-const FEED_SG = { vdu: 0.96, sda: 1.02, visbreaker: 1.0, coker: 1.02, rhc: 1.0, hoil: 1.02, fcc: 0.92, hcu: 0.93,
+const FEED_SG = { vdu: 0.96, sda: 1.02, visbreaker: 1.0, coker: 1.02, ards: 0.96, rhc: 1.0, hoil: 1.02, fcc: 0.92, hcu: 0.93,
   nht: 0.72, ghds: 0.75, khds: 0.80, dhds: 0.86, isom: 0.66, ref: 0.75, alky: 0.59, poly: 0.57, ether: 0.60 };
 const DEFAULT_CRUDE_SG = 0.86;
 
