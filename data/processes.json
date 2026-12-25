@@ -534,7 +534,7 @@
       "products": [
         {"name": "Dry gas (C2-)", "dest": "Fuel gas", "short": "Dry gas", "to": ["amine", "gasplant"], "yield": 260, "unit": "gas", "book": false},
         {"name": "C3/C4 (propylene, butenes, iC4)", "dest": "Alkylation / oligomerization / petrochemicals", "short": "C3/C4 olefins", "to": ["alky", "poly", "ether", "gasplant"], "yield": 28.9, "unit": "vol", "book": true},
-        {"name": "FCC naphtha (RON 90–95)", "dest": "Gasoline pool (post-treat if high S)", "short": "FCC naphtha", "to": ["nht"], "yield": 59, "unit": "vol", "book": true},
+        {"name": "FCC naphtha (RON 90–95)", "dest": "Gasoline pool (post-treat if high S)", "short": "FCC naphtha", "to": ["ghds", "nht"], "yield": 59, "unit": "vol", "book": true},
         {"name": "Light cycle oil", "dest": "Hydrotreater → diesel", "short": "LCO", "to": ["dhds", "hcu"], "yield": 15, "unit": "vol", "book": true},
         {"name": "Decant oil / slurry", "dest": "Fuel oil, coker or carbon black feed", "short": "Decant oil", "to": ["coker", "hcu"], "yield": 7, "unit": "vol", "book": true},
         {"name": "Coke (burned)", "dest": "Process heat in regenerator", "short": "Coke (burned)", "to": [], "yield": 5, "unit": "wt", "book": true, "sg": 0.92}
@@ -825,6 +825,61 @@
       }
     },
     {
+      "id": "ghds",
+      "energy": {"per": "feed", "fuel": 0.1, "power": 2, "steam": 6, "source": "5th ed. (Gary, Handwerk & Kaiser), hydrotreater utility data, naphtha class (Table 9.1)"},
+      "h2_use": 100,
+      "h2_use_book": false,
+      "name": "FCC Gasoline Desulfurization",
+      "abbr": "GDS",
+      "category": "treating",
+      "nelson_factor": 2.0,
+      "default_capacity": 20000,
+      "tags": ["ultra-low-sulfur gasoline"],
+      "purpose": "Removes sulfur from FCC naphtha so the gasoline pool can meet a 10 ppm limit, while keeping as much octane as possible.",
+      "description": [
+        "Selective hydrodesulfurization of cracked naphtha: the sulfur is taken out while most olefins are left in place, because saturating them lowers octane. Commercial routes include selective HDS (for example Prime-G+ or SCANfining) and reactive adsorption (S Zorb).",
+        "Where neither the FCC feed nor the naphtha is treated, over 95% of the sulfur in the gasoline pool can come from FCC naphtha (6th ed., Ch. 27)."
+      ],
+      "feed": {
+        "typical": ["FCC naphtha, about 0.02–0.3 wt% sulfur and 30 vol% olefins"],
+        "notes": "Pretreating the FCC feed instead lowers naphtha sulfur without losing olefins. Operating conditions and yields here are typical industry values, not book data."
+      },
+      "operating": {
+        "Temperature": "250–320°C (480–610°F)",
+        "Pressure": "1.5–3 MPa (220–440 psi)",
+        "Catalyst": "Selective CoMo on a low-acidity support",
+        "Sulfur removal": "up to 99%, product ≤10 ppm"
+      },
+      "products": [
+        {"name": "Desulfurized FCC gasoline", "dest": "Gasoline pool", "short": "Low-S gasoline", "to": [], "yield": 99.5, "unit": "vol", "book": false},
+        {"name": "H2S-rich off-gas", "dest": "Amine unit → sulfur plant", "short": "Sour off-gas", "to": ["amine"]}
+      ],
+      "yields": {
+        "basis": "Typical selective HDS performance; boiling range essentially unchanged.",
+        "rows": [{"product": "Treated gasoline", "value": 99.5, "unit": " vol% (≈)"}], "note": "Typical side effects: octane loss of about 1–2 RON and about 25% of olefins saturated."
+      },
+      "utilities": {
+        "per": "per unit of feed",
+        "rows": [
+          { "name": "Fired fuel + H2 compression", "value": "low to moderate", "unit": "", "sub": "milder than distillate hydrotreating" }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "≈100",
+        "unit": "scf/bbl (chemical, estimate)",
+        "notes": "Mostly olefin saturation; sulfur removal itself takes very little. Higher severity raises hydrogen use and octane loss."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$1,400/bpd",
+          "unit": "at 20,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 6.1 × Q^0.5 (post-FCC naphtha treating) → $27M at 20 kbpd; S Zorb is 5.9 × Q^0.6. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1."
+      }
+    },
+    {
       "id": "isom",
       "energy": {"per": "feed", "fuel": 0.2, "power": 1, "steam": 0, "source": "5th ed. (Gary, Handwerk & Kaiser), isomerization utility data (Fig. 10.10)"},
       "h2_use": 80,
@@ -915,7 +970,7 @@
       },
       "products": [
         {"name": "Reformate (RON 90–102, 45–60% aromatics)", "dest": "Gasoline pool / BTX extraction", "short": "Reformate", "to": [], "yield": 87, "unit": "vol", "book": true},
-        {"name": "Hydrogen-rich net gas", "dest": "Hydrotreaters & hydrocracker", "short": "H2 (net gas)", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu"], "yield": 1200, "unit": "h2", "book": false},
+        {"name": "Hydrogen-rich net gas", "dest": "Hydrotreaters & hydrocracker", "short": "H2 (net gas)", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu", "ghds"], "yield": 1200, "unit": "h2", "book": false},
         {"name": "LPG (C3/C4)", "dest": "Gas plant", "short": "LPG", "to": ["gasplant"], "yield": 8, "unit": "vol", "book": false},
         {"name": "Dry gas (C1/C2)", "dest": "Fuel gas", "short": "Dry gas", "to": ["gasplant", "amine"], "yield": 150, "unit": "gas", "book": false}
       ],
@@ -1148,7 +1203,7 @@
         "Purification": "PSA (>95 mol%), methanation 370–430°C"
       },
       "products": [
-        {"name": "Makeup hydrogen", "dest": "Hydrocracker, hydrotreaters, residue hydroconversion", "short": "Makeup H2", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu"], "yield": null, "unit": "h2", "book": false},
+        {"name": "Makeup hydrogen", "dest": "Hydrocracker, hydrotreaters, residue hydroconversion", "short": "Makeup H2", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu", "ghds"], "yield": null, "unit": "h2", "book": false},
         {"name": "CO2 / flue gas", "dest": "Vent or capture", "short": "CO2 / flue", "to": []}
       ],
       "yields": {

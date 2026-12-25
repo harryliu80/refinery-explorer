@@ -112,7 +112,7 @@ export function openCrudeSheet(drawer, { onChange, hasOverrides, resetOverrides 
         if (!state().lib.length) throw new Error('This browser has no room to keep the library.');
         commit(s);
         const flagged = found.library.filter(c => c.note).length;
-        msg(`Loaded ${found.library.length} crudes. Search, then tap one.` + (flagged ? ` ${flagged} have a data warning.` : ''));
+        msg(`Loaded ${found.library.length} crudes. Search, then click one.` + (flagged ? ` ${flagged} have a data warning.` : ''));
       } else {
         const name = file.name.replace(/\.\w+$/, '').replace(/\s*assay tables?$/i, '').slice(0, 48);
         add({ name, points: found.points, wt: found.wt ?? null, api: found.api ?? null, sulfur: found.sulfur ?? null },

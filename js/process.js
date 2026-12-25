@@ -1,14 +1,7 @@
-// Process detail page with tabs
+// Process detail page: schematic, feed, yields, utilities and economics side by side
 import { abbrTile } from './app.js';
 import { cutOf } from './cuts.js';
 import { schematic } from './schematic.js';
-
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'yields', label: 'Yields' },
-  { id: 'utilities', label: 'Utilities & H₂' },
-  { id: 'economics', label: 'Economics' },
-];
 
 export function renderProcess(view, titleEl, p, data) {
   titleEl.textContent = p.abbr;
@@ -23,35 +16,18 @@ export function renderProcess(view, titleEl, p, data) {
       </div>
     </div>
     <div class="chips">${(p.tags || []).map(t => `<span class="chip ghost">${t}</span>`).join('')}</div>
-    <div class="tabs" id="tabs">
-      ${TABS.map((t, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
-    </div>
-    <div id="tabContent"></div>`;
-
-  const content = view.querySelector('#tabContent');
-  const tabsEl = view.querySelector('#tabs');
-  tabsEl.addEventListener('click', e => {
-    const btn = e.target.closest('.tab');
-    if (!btn) return;
-    tabsEl.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    btn.classList.add('active');
-    content.innerHTML = renderTab(btn.dataset.tab, p);
-  });
-  content.innerHTML = renderTab('overview', p);
+    <div class="detail-grid">
+      <div>${part('Overview', tabOverview(p))}${part('Economics', tabEconomics(p))}</div>
+      <div>${part('Yields', tabYields(p))}${part('Utilities & H₂', tabUtilities(p))}</div>
+    </div>`;
   window.scrollTo(0, 0);
 }
+
+const part = (title, body) => `<h2 class="section">${title}</h2>${body}`;
 
 function catName(data, id) {
   const c = data.categories.find(c => c.id === id);
   return c ? c.name : id;
-}
-
-function renderTab(tab, p) {
-  if (tab === 'overview') return tabOverview(p);
-  if (tab === 'yields') return tabYields(p);
-  if (tab === 'utilities') return tabUtilities(p);
-  if (tab === 'economics') return tabEconomics(p);
-  return '';
 }
 
 /* ---------- Equipment schematic ---------- */

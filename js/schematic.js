@@ -366,6 +366,9 @@ const DRAW = {
   nht() {
     return hydro({ feed: 'Naphtha feed', order: [2, 1, 0], reactorName: 'Fixed-bed\nreactor', columnName: 'Stripper' });
   },
+  ghds() {
+    return hydro({ feed: 'FCC naphtha', order: [1, 0], reactorName: 'Selective HDS\nreactor', columnName: 'Stripper' });
+  },
   khds() {
     return hydro({ feed: 'Kerosene feed', order: [1, 0], reactorName: 'Fixed-bed\nreactor', columnName: 'Stripper' });
   },
@@ -567,7 +570,7 @@ function iconBody(pid) {
     case 'cdu': case 'vdu': return mini(13, 14) + cooler(32, 8, 5) + pipe([[20, 6], [20, 2], [32, 2], [32, 3]], { arrow: false })
       + pipe([[27, 16], [38, 16]]) + pipe([[27, 26], [38, 26]]) + pipe([[27, 36], [38, 36]]);
     case 'sda': case 'gasplant': case 'amine': return mini(6, 12) + mini(24, 12) + pipe([[18, 30], [24, 20]]);
-    case 'nht': case 'khds': case 'dhds': case 'rhc': case 'poly': case 'ether':
+    case 'nht': case 'ghds': case 'khds': case 'dhds': case 'rhc': case 'poly': case 'ether':
       return vessel(12, 6, 16, 36, 'fixed') + pipe([[20, 1], [20, 6]]) + pipe([[20, 42], [20, 47], [34, 47]]);
     case 'hcu': case 'isom': return vessel(5, 8, 13, 34, 'fixed') + vessel(23, 8, 13, 34, 'fixed') + pipe([[18, 30], [23, 18]]);
     case 'hoil': return vessel(5, 8, 13, 34, 'ebul') + vessel(23, 8, 13, 34, 'ebul') + pipe([[18, 30], [23, 18]]);

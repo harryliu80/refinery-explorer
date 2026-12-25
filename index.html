@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=1280">
 <meta name="theme-color" content="#ffffff">
 <title>Refinery Process Explorer</title>
 <link rel="stylesheet" href="css/styles.css">
@@ -11,21 +10,14 @@
 <body>
 <header class="appbar">
   <div class="appbar-title" id="appbarTitle">Refinery Process Explorer</div>
+  <nav class="topnav">
+    <a href="#/" data-nav="home" class="nav-item">Processes</a>
+    <a href="#/flowsheet" data-nav="flowsheet" class="nav-item">Flowsheet</a>
+    <a href="#/about" data-nav="about" class="nav-item">About</a>
+  </nav>
 </header>
 
 <main id="view" class="view"></main>
-
-<nav class="bottomnav">
-  <a href="#/" data-nav="home" class="nav-item">
-    <span class="nav-icon">&#9636;</span><span>Processes</span>
-  </a>
-  <a href="#/flowsheet" data-nav="flowsheet" class="nav-item">
-    <span class="nav-icon">&#8651;</span><span>Flowsheet</span>
-  </a>
-  <a href="#/about" data-nav="about" class="nav-item">
-    <span class="nav-icon">&#9432;</span><span>About</span>
-  </a>
-</nav>
 
 <script type="module" src="js/app.js"></script>
 </body>

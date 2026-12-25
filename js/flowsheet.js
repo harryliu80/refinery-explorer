@@ -75,6 +75,7 @@ export async function renderFlowsheet(view, titleEl, data) {
   selected = null;
 
   view.innerHTML = `
+    <div class="fs-layout">
     <div class="fs-wrap">
       <div class="fs-canvas-outer" id="fsOuter">
         <div class="fs-canvas" id="fsCanvas">
@@ -85,8 +86,8 @@ export async function renderFlowsheet(view, titleEl, data) {
           <div id="blockLayer"></div>
         </div>
         <div class="empty-hint" id="emptyHint" style="display:none">
-          Tap <b>+ Add unit</b> or load a <b>Preset</b>.<br>
-          Then tap any <b>product stream</b><br>
+          Click <b>+ Add unit</b> or load a <b>Preset</b>.<br>
+          Then click any <b>product stream</b><br>
           to choose where it goes, or drag<br>
           its dot onto another unit.
         </div>
@@ -97,6 +98,7 @@ export async function renderFlowsheet(view, titleEl, data) {
         <button class="btn" id="btnCrude">Crude</button>
         <button class="btn danger" id="btnDelete" style="display:none">Delete</button>
         <button class="btn danger" id="btnClear">Clear</button>
+        <button class="btn" id="btnSide">Hide results</button>
       </div>
       <div class="fs-nci">
         <div class="k">Nelson Complexity Index</div>
@@ -110,15 +112,19 @@ export async function renderFlowsheet(view, titleEl, data) {
         <button class="btn" id="zoomOut">&minus;</button>
         <button class="btn" id="zoomFit" style="font-size:12px">Fit</button>
       </div>
+      <div class="fs-help">Drag or scroll to move &middot; &#8984;/Ctrl + scroll to zoom</div>
     </div>
-    <div class="fs-jump">
-      <button class="btn" data-jump="rep-quality">Quality</button>
-      <button class="btn" data-jump="rep-blend">Blending</button>
-      <button class="btn" data-jump="rep-h2">H&#8322; balance</button>
-      <button class="btn" data-jump="rep-mass">Mass balance</button>
-      <button class="btn" data-jump="rep-energy">Energy</button>
-    </div>
-    <div class="fs-reports" id="fsReports"></div>`;
+    <aside class="fs-side" id="fsSide">
+      <div class="fs-tabs">
+        <button data-tab="rep-quality">Quality</button>
+        <button data-tab="rep-blend">Blending</button>
+        <button data-tab="rep-h2">H&#8322; balance</button>
+        <button data-tab="rep-mass">Mass balance</button>
+        <button data-tab="rep-energy">Energy</button>
+      </div>
+      <div class="fs-reports" id="fsReports"></div>
+    </aside>
+    </div>`;
 
   els = {
     outer: view.querySelector('#fsOuter'),
@@ -147,9 +153,22 @@ export async function renderFlowsheet(view, titleEl, data) {
       persist();
     },
   });
-  view.querySelectorAll('[data-jump]').forEach(btn => {
-    btn.onclick = () => view.querySelector('#' + btn.dataset.jump)?.scrollIntoView({ behavior: 'smooth' });
+  view.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.onclick = () => { save('tab', btn.dataset.tab); showTab(); };
   });
+  const side = view.querySelector('#fsSide');
+  const btnSide = view.querySelector('#btnSide');
+  const setSide = closed => {
+    side.classList.toggle('closed', closed);
+    btnSide.textContent = closed ? 'Show results' : 'Hide results';
+  };
+  setSide(load('sideClosed', false));
+  btnSide.onclick = () => {
+    const closed = !side.classList.contains('closed');
+    save('sideClosed', closed);
+    setSide(closed);
+    fitView();
+  };
   els.reports.addEventListener('change', ev => {
     const key = ev.target.dataset.key;
     if (!key) return;
@@ -173,6 +192,10 @@ export async function renderFlowsheet(view, titleEl, data) {
     delete S.untidy;
     tidyOverlaps();
     persist();
+  }
+  if (load('layout') !== 2) {
+    save('layout', 2);
+    fitView();
   }
 }
 
@@ -199,6 +222,14 @@ function updateReports() {
   summary.libraryCrude = !!CRUDE?.library;
   SULFUR = summary.sulfur?.removed || 0;
   els.reports.innerHTML = reportHtml(summary);
+  showTab();
+}
+
+// one report at a time in the side panel
+function showTab() {
+  const tab = load('tab', 'rep-quality');
+  els.reports.querySelectorAll('.report').forEach(n => n.classList.toggle('on', n.id === tab));
+  document.querySelectorAll('.fs-tabs [data-tab]').forEach(n => n.classList.toggle('on', n.dataset.tab === tab));
 }
 
 function inletsOf(uid) {
@@ -263,7 +294,7 @@ const overloaded = b => sizable(b) && BAL.feed[b.uid] > (b.cap || 0) * 1.02;
 function capLine(b) {
   if (b.pid === 'h2') return `makes ${num(BAL.h2.plant && BAL.flows[`${b.uid}|Makeup H2`]?.v || 0)} MMscf/d`;
   if (GAS_UNITS.includes(b.pid)) return 'gas / sulfur service';
-  if (!b.cap && !sizable(b)) return 'tap to set capacity';
+  if (!b.cap && !sizable(b)) return 'click to set capacity';
   return sizable(b) ? `feed ${num(BAL.feed[b.uid])} · cap ${num(b.cap || 0)} bpd` : fmtCap(b.cap);
 }
 
@@ -599,7 +630,30 @@ function setupPanZoom() {
   };
   outer.addEventListener('pointerup', end);
   outer.addEventListener('pointercancel', end);
+
+  // scrolling moves the drawing; with Ctrl or Cmd (or a trackpad pinch) it zooms at the cursor
+  outer.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const rect = outer.getBoundingClientRect();
+    const unit = ev.deltaMode === 1 ? 16 : 1;
+    if (ev.ctrlKey || ev.metaKey) {
+      zoomAt(ev.clientX - rect.left, ev.clientY - rect.top, Math.exp(-Math.max(-50, Math.min(50, ev.deltaY * unit)) / 200));
+    } else {
+      S.view.x -= ev.deltaX * unit;
+      S.view.y -= ev.deltaY * unit;
+      applyView();
+      persist();
+    }
+  }, { passive: false });
 }
+
+// Delete or Backspace removes the selected link or unit
+window.addEventListener('keydown', ev => {
+  if (!['Delete', 'Backspace'].includes(ev.key) || !selected || !location.hash.startsWith('#/flowsheet')) return;
+  if (ev.target.closest?.('input, select, textarea') || document.querySelector('.drawer')) return;
+  ev.preventDefault();
+  deleteSelected();
+});
 
 /* ================= NCI ================= */
 
@@ -626,9 +680,12 @@ function drawer(html) {
   scrim.className = 'drawer-scrim';
   const d = document.createElement('div');
   d.className = 'drawer';
-  d.innerHTML = `<div class="grabber"></div>` + html;
-  const close = () => { scrim.remove(); d.remove(); };
+  d.innerHTML = `<button class="drawer-x" aria-label="Close">&times;</button>` + html;
+  const onKey = ev => { if (ev.key === 'Escape') close(); };
+  const close = () => { scrim.remove(); d.remove(); window.removeEventListener('keydown', onKey); };
   scrim.addEventListener('pointerdown', close);
+  d.querySelector('.drawer-x').onclick = close;
+  window.addEventListener('keydown', onKey);
   document.body.appendChild(scrim);
   document.body.appendChild(d);
   window.addEventListener('hashchange', close, { once: true });
@@ -859,7 +916,7 @@ function openPresets() {
       <div class="pal-item" data-preset="hydroskimming"><div class="nm"><b>Hydroskimming refinery</b><br>
         <span style="color:var(--text-dim);font-weight:400">Topping + reformer + hydrotreating. NCI &asymp; 3</span></div></div>
       <div class="pal-item" data-preset="cracking"><div class="nm"><b>Cracking (FCC) refinery</b><br>
-        <span style="color:var(--text-dim);font-weight:400">+ VDU, FCC, alkylation. NCI &asymp; 7</span></div></div>
+        <span style="color:var(--text-dim);font-weight:400">+ VDU, FCC, alkylation, gasoline desulfurization. NCI &asymp; 7.5</span></div></div>
       <div class="pal-item" data-preset="coking"><div class="nm"><b>Deep-conversion coking refinery</b><br>
         <span style="color:var(--text-dim);font-weight:400">+ coker, hydrocracker (VGO split FCC / HCU), H&#8322; plant, SRU. NCI &asymp; 9</span></div></div>
     </div>`);
@@ -898,10 +955,10 @@ function loadPreset(name) {
   });
   drawEdges();
   fitView();
-  // on a phone the whole plant is unreadable: start at the crude unit instead
-  if (S.view.scale < 0.6) {
+  // too small to read: start at the crude unit and let the user scroll; Fit shows the whole plant
+  if (S.view.scale < 0.55) {
     const cdu = blockByUid(uid.cdu);
-    const scale = 0.68;
+    const scale = 0.62;
     S.view = { x: 14 - cdu.x * scale, y: 64 - cdu.y * scale, scale };
     applyView();
   }

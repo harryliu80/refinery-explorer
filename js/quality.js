@@ -54,6 +54,9 @@ const RULES = {
   'khds|Jet / kero': f => ({ sg: plus(f.sg, -0.004), s: times(f.s, 0.02), smoke: plus(f.smoke, 2), cetane: f.cetane, pour: f.pour, freeze: f.freeze }),
   'dhds|ULSD': f => ({ sg: plus(f.sg, -0.012), s: atMost(f.s, 0.001), cetane: plus(f.cetane, 4), pour: f.pour, freeze: f.freeze, ccr: 0, metals: 0, n: 10 }),
   'dhds|Light ends': clean(),
+  // selective HDS: sulfur down to 10 ppm, some olefins saturated, octane slightly lower
+  'ghds|Low-S gasoline': f => ({ sg: plus(f.sg, -0.002), s: atMost(f.s, 0.001), ccr: 0, metals: 0, ron: plus(f.ron, -1.5), n2a: f.n2a,
+    olefins: times(f.olefins, 0.75), aromatics: f.aromatics, benzene: f.benzene }),
   'hcu|C4 & lighter': hydrocracked(),
   'hcu|HC light naph.': hydrocracked({ ron: 84, aromatics: 2, benzene: 0.5 }),
   'hcu|HC heavy naph.': hydrocracked({ ron: 61, n2a: 70, aromatics: 8, benzene: 0.1 }),

@@ -41,6 +41,7 @@ export const STREAMS = {
   'nht|HT heavy naph.': ['naphtha', 0.75, 40],
   'nht|HT light naph.': ['gasoline', 0.66, 70],
   'khds|Jet / kero': ['jet', 0.80],
+  'ghds|Low-S gasoline': ['gasoline', 0.75, 90.5],
   'dhds|ULSD': ['diesel', 0.84],
   'dhds|Light ends': ['lpg', 0.57, 93],
   'isom|Isomerate': ['gasoline', 0.66, 87],
