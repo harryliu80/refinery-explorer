@@ -451,3 +451,6 @@ table.bal.qual td.na { color: var(--text-dim); }
 .yb { flex: 1; display: flex; gap: 2px; height: 24px; }
 .yb i { display: flex; align-items: center; justify-content: center; min-width: 0; border-radius: 3px; font-style: normal; }
 .yb i b { font-size: 11px; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,0.45); }
+.bn-stale { display: flex; align-items: center; gap: 16px; border-color: var(--warn); background: #fff8ea; }
+.bn-stale p { margin: 0; flex: 1; }
+.bn-stale .file-btn { margin: 0; flex: none; }

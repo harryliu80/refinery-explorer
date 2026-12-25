@@ -230,13 +230,12 @@ export function renderBench(view, titleEl) {
       return wireTips();
     }
     const r = ranges(cuts);
-    const stale = list.some(c => c.assay.p && !c.assay.p.visc);
     box.innerHTML = scatter()
       + `<div class="card"><h3>Whole crude</h3>
           ${table('Property', list, WHOLE.map(([label, key, fmt]) => [label, list.map(c => c.m.whole[key]), medians.whole[key], fmt]))}
           <div class="bn-tags">${list.map(c => `<span><i class="sw" style="background:${c.color}"></i>${esc(c.name)}: <b>${grade(c.m.whole) || '–'}</b>${c.assay.note ? ` <em>check data: ${esc(c.assay.note)}</em>` : ''}</span>`).join('')}</div>
           <div class="bn-tags">${list.map(c => `<button class="btn" data-use="${esc(c.id)}">Run ${esc(c.name)} in flowsheet</button>`).join('')}</div>
-          ${stale ? '<p class="note bad">Some properties are missing because this table was imported before they were added: import it again (button on the left).</p>' : ''}
+          <p class="note">TAN is the nominal value in row 8 of the assay table (“Nominal TAN, source file”); – means that cell is empty.</p>
         </div>
         <div class="card"><h3>Cut yields, vol% of crude</h3>
           ${yieldBars(list)}
@@ -269,15 +268,18 @@ export function renderBench(view, titleEl) {
     });
   };
 
-  const fileButton = label => `<label class="btn primary file-btn">${label}<input type="file" id="bnFile" accept=".xlsx,.csv,.txt"></label>`;
+  const fileButton = label => `<label class="btn primary file-btn">${label}<input type="file" class="bn-file" accept=".xlsx,.csv,.txt"></label>`;
 
   const draw = () => {
     read();
+    const stale = crudes.some(c => c.assay.p && (c.assay.tan === undefined || !c.assay.p.visc || !c.assay.p.par));
+    const banner = !stale ? '' : `<div class="card bn-stale"><p><b>TAN and some other properties are empty</b> because the table saved in this browser was imported
+      before the site could read them. Import the same Excel file once more to fill them in.</p>${fileButton('Import the assay file again')}</div>`;
     view.innerHTML = !crudes.length
       ? `<div class="card bn-empty"><h3>Import your assay table</h3>
           <p>Benchmarking uses the assay file on your computer. It is read in this browser and kept here only: nothing is uploaded, and the public site contains no assay data.</p>
           ${fileButton('Import assay file (.xlsx, .csv)')}<p class="note" id="bnMsg" role="status"></p></div>`
-      : `<div class="bench">
+      : `${banner}<div class="bench">
           <aside class="bn-pick card">
             <input class="cap-input" id="bnSearch" type="search" placeholder="Search crude name, tag or type" aria-label="Search crudes">
             <div class="bn-count"><span id="bnCount"></span><button class="btn" id="bnNone">Clear selection</button></div>
@@ -286,7 +288,7 @@ export function renderBench(view, titleEl) {
           </aside>
           <div id="bnCompare"></div>
         </div>`;
-    view.querySelector('#bnFile').addEventListener('change', ev => ev.target.files[0] && importFile(ev.target.files[0]));
+    view.querySelectorAll('.bn-file').forEach(input => input.addEventListener('change', ev => ev.target.files[0] && importFile(ev.target.files[0])));
     if (!crudes.length) return;
     view.querySelector('#bnSearch').addEventListener('input', drawList);
     view.querySelector('#bnNone').onclick = () => { selected = []; save('bench', selected); drawList(); drawCompare(); };
