@@ -95,6 +95,9 @@ const RULES = {
 RULES['ards|HT residue'] = f => ({ s: times(f.s, 0.13), ccr: times(f.ccr, 0.5), metals: times(f.metals, 0.15), n: times(f.n, 0.6), visc: times(f.visc, 0.1) });
 RULES['ards|ARDS naphtha'] = cracked(0.02, { ron: 62, n2a: 55, ...pona(2, 12, 0.5) });
 RULES['ards|ARDS diesel'] = cracked(0.04, { cetane: 42, pour: -10, visc: 4 });
+// FCC feed pretreatment: about 85% sulfur removal (5th ed. Table 9.4), the rest assumed
+RULES['vgoht|HT VGO'] = f => ({ sg: plus(f.sg, -0.006), s: times(f.s, 0.15), ccr: times(f.ccr, 0.5), metals: times(f.metals, 0.2), n: times(f.n, 0.5), visc: times(f.visc, 0.7) });
+RULES['vgoht|LPG'] = clean({ ron: 93 });
 for (const unit of ['rhc', 'hoil']) {
   RULES[`${unit}|Naphtha`] = cracked(0.02, { ron: 65, n2a: 60, ...pona(2, 12, 0.5) });
   RULES[`${unit}|Kerosene`] = cracked(0.05, { smoke: 18, freeze: -45, pour: -50, visc: 1.5 });

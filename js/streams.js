@@ -22,6 +22,8 @@ export const STREAMS = {
   'ards|ARDS naphtha': ['naphtha', 0.73, 62, true],
   'ards|ARDS diesel': ['diesel', 0.87, null, true],
   'ards|HT residue': ['fueloil', 0.925],
+  'vgoht|HT VGO': ['vgo', 0.90],
+  'vgoht|LPG': ['lpg', 0.57, 93],
   'rhc|Naphtha': ['naphtha', 0.73, 65, true],
   'rhc|Distillate': ['diesel', 0.86, null, true],
   'rhc|HT VGO': ['vgo', 0.90],

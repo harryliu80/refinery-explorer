@@ -153,8 +153,8 @@
         "Tower diameter": "up to 12.5 m (40 ft)"
       },
       "products": [
-        {"name": "Light VGO (320–425°C)", "dest": "Hydrocracker / FCC", "short": "Light VGO", "to": ["fcc", "hcu"], "yield": 25, "unit": "vol", "book": true},
-        {"name": "Heavy VGO (425–525°C)", "dest": "Hydrocracker / FCC", "short": "Heavy VGO", "to": ["fcc", "hcu", "ards"], "yield": 35, "unit": "vol", "book": true},
+        {"name": "Light VGO (320–425°C)", "dest": "Hydrocracker / FCC", "short": "Light VGO", "to": ["fcc", "hcu", "vgoht"], "yield": 25, "unit": "vol", "book": true},
+        {"name": "Heavy VGO (425–525°C)", "dest": "Hydrocracker / FCC", "short": "Heavy VGO", "to": ["fcc", "hcu", "ards", "vgoht"], "yield": 35, "unit": "vol", "book": true},
         {"name": "Vacuum residue (>525°C)", "dest": "Coker, visbreaker, SDA, resid hydroconversion, asphalt", "short": "Vacuum residue", "to": ["coker", "visbreaker", "sda", "rhc", "hoil", "ards"], "yield": 40, "unit": "vol", "book": true}
       ],
       "yields": {
@@ -209,7 +209,7 @@
         "Solvent recovery": "supercritical stripping (most energy-efficient)"
       },
       "products": [
-        {"name": "Deasphalted oil (DAO)", "dest": "FCC, hydrocracker, lube plant or fuel oil", "short": "DAO", "to": ["fcc", "hcu"], "yield": 70, "unit": "vol", "book": true},
+        {"name": "Deasphalted oil (DAO)", "dest": "FCC, hydrocracker, lube plant or fuel oil", "short": "DAO", "to": ["fcc", "hcu", "vgoht"], "yield": 70, "unit": "vol", "book": true},
         {"name": "Asphaltene pitch", "dest": "Asphalt binder, coker feed or fuel", "short": "Pitch", "to": ["coker", "visbreaker"], "yield": 30, "unit": "vol", "book": true}
       ],
       "yields": {
@@ -330,7 +330,7 @@
         {"name": "Gas (C4-, ~14 mol% H2)", "dest": "Gas plant / fuel", "short": "Coker gas", "to": ["gasplant", "amine"], "yield": 535, "unit": "gas", "book": false},
         {"name": "Coker naphtha (~30% olefins, RON 65–70)", "dest": "Naphtha hydrotreater", "short": "Coker naphtha", "to": ["nht"], "yield": 14, "unit": "vol", "book": false},
         {"name": "Coker distillate", "dest": "Distillate hydrotreater", "short": "Coker distillate", "to": ["dhds"], "yield": 30, "unit": "vol", "book": false},
-        {"name": "Coker gas oil (HCGO)", "dest": "FCC / hydrocracker", "short": "Coker gas oil", "to": ["fcc", "hcu", "ards"], "yield": 24, "unit": "vol", "book": false},
+        {"name": "Coker gas oil (HCGO)", "dest": "FCC / hydrocracker", "short": "Coker gas oil", "to": ["fcc", "hcu", "ards", "vgoht"], "yield": 24, "unit": "vol", "book": false},
         {"name": "Petroleum coke", "dest": "Fuel coke, or calcined anode/needle coke", "short": "Pet coke", "to": [], "yield": 34, "unit": "wt", "book": true, "sg": 1.037}
       ],
       "yields": {
@@ -988,6 +988,165 @@
       }
     },
     {
+      "id": "vgoht",
+      "energy": {
+        "per": "feed",
+        "fuel": 0.2,
+        "power": 6,
+        "steam": 10,
+        "source": "5th ed. (Gary, Handwerk & Kaiser), FCC feed hydrotreater utility requirements (Table 9.5)"
+      },
+      "h2_use": 500,
+      "h2_use_book": true,
+      "name": "VGO Hydrotreating",
+      "abbr": "VGOHT",
+      "category": "treating",
+      "nelson_factor": 2.0,
+      "default_capacity": 40000,
+      "tags": [
+        "FCC feed pretreatment",
+        "hydrodesulfurization"
+      ],
+      "purpose": "Hydrotreats vacuum and coker gas oils to remove sulfur, nitrogen and metals before they are cracked in the FCC or hydrocracker.",
+      "description": [
+        "Mild to moderate hydrotreating: the gas oil keeps its boiling range and gains about 1 °API, with only a few percent of light products.",
+        "A cleaner FCC feed lowers the sulfur of FCC naphtha and LCO and protects the cracking catalyst."
+      ],
+      "feed": {
+        "typical": [
+          "Light and heavy vacuum gas oil",
+          "Coker gas oil",
+          "Deasphalted oil"
+        ],
+        "notes": "Heavier and more metal-laden feeds, such as DAO, shorten catalyst life."
+      },
+      "operating": {
+        "Reactor": "fixed bed",
+        "Temperature": "340–420°C (typical)",
+        "Pressure": "6–12 MPa (typical)",
+        "LHSV": "0.5–2 h⁻¹ (typical)",
+        "Catalyst": "CoMo / NiMo sulfided"
+      },
+      "products": [
+        {
+          "name": "Hydrotreated VGO",
+          "dest": "FCC or hydrocracker feed",
+          "short": "HT VGO",
+          "to": [
+            "fcc",
+            "hcu"
+          ],
+          "yield": 98,
+          "unit": "vol",
+          "book": true
+        },
+        {
+          "name": "LPG (C3/C4)",
+          "dest": "Gas plant",
+          "short": "LPG",
+          "to": [
+            "gasplant"
+          ],
+          "yield": 2.1,
+          "unit": "vol",
+          "book": true
+        },
+        {
+          "name": "Fuel gas (C2-)",
+          "dest": "Amine treating",
+          "short": "Dry gas",
+          "to": [
+            "amine",
+            "gasplant"
+          ],
+          "yield": 14,
+          "unit": "gas",
+          "book": true
+        },
+        {
+          "name": "H2S-rich off-gas",
+          "dest": "Amine treating",
+          "short": "Sour off-gas",
+          "to": [
+            "amine"
+          ],
+          "yield": null,
+          "unit": null,
+          "book": false
+        }
+      ],
+      "yields": {
+        "basis": "FCC feed hydrotreater on coker gas oil and heavy VGO (1.2 wt% sulfur) — 5th ed. Table 9.4, wt% of products.",
+        "rows": [
+          {
+            "product": "H2S",
+            "value": 1.1,
+            "unit": " wt%"
+          },
+          {
+            "product": "C2 and lighter",
+            "value": 0.2,
+            "unit": " wt%"
+          },
+          {
+            "product": "C3–C4",
+            "value": 1.2,
+            "unit": " wt%"
+          },
+          {
+            "product": "Hydrotreated VGO",
+            "value": 97.4,
+            "unit": " wt%"
+          }
+        ],
+        "note": "Sulfur removal in this balance is about 85%."
+      },
+      "utilities": {
+        "per": "per bbl of feed",
+        "rows": [
+          {
+            "name": "Fuel",
+            "value": "0.2",
+            "unit": "MMBtu",
+            "sub": "Table 9.5"
+          },
+          {
+            "name": "Power",
+            "value": "6",
+            "unit": "kWh",
+            "sub": "Table 9.5"
+          },
+          {
+            "name": "Steam",
+            "value": "10",
+            "unit": "lb",
+            "sub": "Table 9.5"
+          },
+          {
+            "name": "Cooling water",
+            "value": "500",
+            "unit": "gal circulated",
+            "sub": "Table 9.5"
+          }
+        ]
+      },
+      "hydrogen": {
+        "role": "consumer",
+        "value": "≈500",
+        "unit": "scf/bbl (book)",
+        "notes": "About 400 scf/bbl of reaction consumption plus about 100 scf/bbl of solution loss."
+      },
+      "economics": {
+        "capex": {
+          "value": "≈$5,100/bpd",
+          "unit": "at 40,000 bpd (ISBL)",
+          "notes": "Cost ($M) = 10.6 × Q^0.8 (pretreat FCC feed) → $203M at 40 kbpd. 2019 USGC ISBL (Table 6.7)."
+        },
+        "basis": "Kaiser et al., 6th ed., Tables 6.7 and 7.1 (catalytic hydrotreating factor 2).",
+        "drivers": "Hydrogen supply, reactor pressure, sulfur target."
+      }
+    },
+    {
       "id": "ghds",
       "energy": {"per": "feed", "fuel": 0.1, "power": 2, "steam": 6, "source": "5th ed. (Gary, Handwerk & Kaiser), hydrotreater utility data, naphtha class (Table 9.1)"},
       "h2_use": 100,
@@ -1133,7 +1292,7 @@
       },
       "products": [
         {"name": "Reformate (RON 90–102, 45–60% aromatics)", "dest": "Gasoline pool / BTX extraction", "short": "Reformate", "to": [], "yield": 87, "unit": "vol", "book": true},
-        {"name": "Hydrogen-rich net gas", "dest": "Hydrotreaters & hydrocracker", "short": "H2 (net gas)", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu", "ghds", "ards"], "yield": 1200, "unit": "h2", "book": false},
+        {"name": "Hydrogen-rich net gas", "dest": "Hydrotreaters & hydrocracker", "short": "H2 (net gas)", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu", "ghds", "ards", "vgoht"], "yield": 1200, "unit": "h2", "book": false},
         {"name": "LPG (C3/C4)", "dest": "Gas plant", "short": "LPG", "to": ["gasplant"], "yield": 8, "unit": "vol", "book": false},
         {"name": "Dry gas (C1/C2)", "dest": "Fuel gas", "short": "Dry gas", "to": ["gasplant", "amine"], "yield": 150, "unit": "gas", "book": false}
       ],
@@ -1366,7 +1525,7 @@
         "Purification": "PSA (>95 mol%), methanation 370–430°C"
       },
       "products": [
-        {"name": "Makeup hydrogen", "dest": "Hydrocracker, hydrotreaters, residue hydroconversion", "short": "Makeup H2", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu", "ghds", "ards"], "yield": null, "unit": "h2", "book": false},
+        {"name": "Makeup hydrogen", "dest": "Hydrocracker, hydrotreaters, residue hydroconversion", "short": "Makeup H2", "to": ["nht", "khds", "dhds", "isom", "rhc", "hoil", "hcu", "ghds", "ards", "vgoht"], "yield": null, "unit": "h2", "book": false},
         {"name": "CO2 / flue gas", "dest": "Vent or capture", "short": "CO2 / flue", "to": []}
       ],
       "yields": {
