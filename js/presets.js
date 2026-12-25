@@ -61,4 +61,35 @@ export const PRESETS = {
       ['nht', 'Sour off-gas', 'amine'], ['dhds', 'Sour off-gas', 'amine'], ['ghds', 'Sour off-gas', 'amine'], ['amine', 'Acid gas', 'sru'],
     ],
   },
+  // residue route without a coker: atmospheric residue, and the vacuum residue of
+  // the part sent through the VDU, are desulfurized and then cracked in the FCC
+  residue: {
+    cols: [
+      [['desalter', 200000]],
+      [['cdu', 200000], ['h2', 0]],
+      [['nht', 45000], ['khds', 25000], ['dhds', 55000], ['vdu', 35000]],
+      [['ref', 30000], ['isom', 15000], ['ards', 75000]],
+      [['fcc', 80000]],
+      [['alky', 16000], ['ghds', 45000], ['amine', 0]],
+      [['sru', 0]],
+    ],
+    edges: [
+      ['desalter', 'Desalted crude', 'cdu'],
+      ['cdu', 'Light naphtha', 'nht'], ['cdu', 'Heavy naphtha', 'nht'],
+      ['cdu', 'Kerosene', 'khds'], ['cdu', 'Distillate / AGO', 'dhds'],
+      ['cdu', 'Atm. residue', 'ards', 60], ['cdu', 'Atm. residue', 'vdu', 40],
+      ['vdu', 'Light VGO', 'fcc'], ['vdu', 'Heavy VGO', 'ards'], ['vdu', 'Vacuum residue', 'ards'],
+      ['ards', 'HT residue', 'fcc'], ['ards', 'ARDS naphtha', 'nht'], ['ards', 'ARDS diesel', 'dhds'],
+      ['nht', 'HT heavy naph.', 'ref'], ['nht', 'HT light naph.', 'isom'],
+      ['isom', 'Isobutane', 'alky'],
+      ['fcc', 'C3/C4 olefins', 'alky'], ['fcc', 'LCO', 'dhds'], ['fcc', 'FCC naphtha', 'ghds'],
+      ['h2', 'Makeup H2', 'ards'], ['h2', 'Makeup H2', 'nht'], ['h2', 'Makeup H2', 'dhds'], ['h2', 'Makeup H2', 'khds'],
+      ['h2', 'Makeup H2', 'isom'], ['h2', 'Makeup H2', 'ghds'],
+      ['ref', 'H2 (net gas)', 'ards'], ['ref', 'H2 (net gas)', 'nht'], ['ref', 'H2 (net gas)', 'dhds'],
+      ['ref', 'H2 (net gas)', 'khds'], ['ref', 'H2 (net gas)', 'isom'], ['ref', 'H2 (net gas)', 'ghds'],
+      ['ards', 'ARDS gas', 'amine'], ['ards', 'Sour off-gas', 'amine'], ['nht', 'Sour off-gas', 'amine'],
+      ['dhds', 'Sour off-gas', 'amine'], ['ghds', 'Sour off-gas', 'amine'], ['khds', 'Sour off-gas', 'amine'],
+      ['amine', 'Acid gas', 'sru'],
+    ],
+  },
 };

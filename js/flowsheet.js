@@ -1061,6 +1061,8 @@ function openPresets() {
         <span style="color:var(--text-dim);font-weight:400">+ VDU, FCC, alkylation, gasoline desulfurization. NCI &asymp; 7.5</span></div></div>
       <div class="pal-item" data-preset="coking"><div class="nm"><b>Deep-conversion coking refinery</b><br>
         <span style="color:var(--text-dim);font-weight:400">+ coker, hydrocracker (VGO split FCC / HCU), H&#8322; plant, SRU. NCI &asymp; 9</span></div></div>
+      <div class="pal-item" data-preset="residue"><div class="nm"><b>Residue desulfurization (ARDS + FCC) refinery</b><br>
+        <span style="color:var(--text-dim);font-weight:400">No coker: atmospheric and vacuum residue go to ARDS, treated residue to the FCC. NCI &asymp; 10</span></div></div>
     </div>`);
   el.addEventListener('click', e => {
     const item = e.target.closest('.pal-item');
