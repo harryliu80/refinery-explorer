@@ -1,5 +1,7 @@
 // Crude assay import and CDU/VDU yields from the TBP curve.
 // Everything runs in the browser: assay files are never uploaded.
+import { parseLibrary, libraryCurve, rangeQuality, LIB_CUTS } from './assaylib.js';
+export { LIB_CUTS };
 
 export const DEFAULT_CUTS = [30, 80, 180, 240, 350, 425, 520];
 export const CUT_LABELS = [
@@ -69,10 +71,33 @@ function cutGravity(points, wt, sg, cuts) {
   return out;
 }
 
-// everything the flowsheet needs to know about one imported crude
-export function crudeData(assay, cuts = DEFAULT_CUTS) {
-  const sg = assay.api != null ? 141.5 / (assay.api + 131.5) : null;
-  return { name: assay.name, api: assay.api, sg, ...assayYields(assay.points, cuts), cutSg: cutGravity(assay.points, assay.wt, sg, cuts) };
+// boiling range of every CDU and VDU product for a set of cut points
+function spans([c1, c2, c3, c4, c5, c6, c7]) {
+  return {
+    cdu: { 'C4 & lighter': [null, c1], 'Light naphtha': [c1, c2], 'Heavy naphtha': [c2, c3], 'Kerosene': [c3, c4], 'Distillate / AGO': [c4, c5], 'Atm. residue': [c5, null] },
+    vdu: { 'Light VGO': [c5, c6], 'Heavy VGO': [c6, c7], 'Vacuum residue': [c7, null] },
+  };
+}
+
+// everything the flowsheet needs to know about one imported crude:
+// CDU/VDU yields, and the quality of each of those streams and of the whole crude
+export function crudeData(assay, cuts) {
+  const library = !!assay.p;
+  cuts = cuts || (library ? LIB_CUTS : DEFAULT_CUTS);
+  const sg = assay.sg ?? (assay.api != null ? 141.5 / (assay.api + 131.5) : null);
+  const points = library ? libraryCurve(assay, 'vol') : assay.points;
+  const gravity = library ? null : cutGravity(points, assay.wt, sg, cuts);
+  const q = { cdu: {}, vdu: {} };
+  for (const [unit, streams] of Object.entries(spans(cuts))) {
+    for (const [name, [lo, hi]] of Object.entries(streams)) {
+      const found = library ? rangeQuality(assay, lo, hi) : gravity[unit][name] ? { sg: gravity[unit][name] } : null;
+      if (found) q[unit][name] = found;
+    }
+  }
+  // octane, cetane and the like mean nothing for a whole crude
+  const whole = library ? { ...rangeQuality(assay, null, null), s: assay.sulfur, ron: null, cetane: null, smoke: null, n2a: null } : { sg, s: assay.sulfur ?? null };
+  if (sg) whole.sg = sg;
+  return { name: assay.name, api: assay.api, sg, ...assayYields(points, cuts), q, whole };
 }
 
 function checkPoints(points) {
@@ -139,7 +164,7 @@ const xmlText = s => unescapeXml([...s.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/
 const attr = (s, name) => s.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
 const clean = s => s.replace(/<(\/?)x:/g, '<$1');
 
-// each sheet as rows of cells: [{col, row, value}]
+// each sheet as rows of cells: [{col, value}]
 async function readSheets(buffer) {
   const read = await unzip(buffer);
   const shared = [...clean(await read('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => xmlText(m[1]));
@@ -209,6 +234,8 @@ function labelled(sheets, re) {
 
 export async function parseXlsx(buffer) {
   const sheets = await readSheets(buffer);
+  const library = parseLibrary(sheets);
+  if (library) return { library };
   const title = s => s.name + ' ' + s.rows.slice(0, 2).flat().map(c => c.value).join(' ');
   const found = sheets.map(s => ({ sheet: s, points: tbpFrom(s), tbp: /TBP|TRUE BOILING/i.test(title(s)) }))
     .filter(x => x.points)

@@ -2,6 +2,8 @@
 // Pure functions: summarize() computes, reportHtml() renders to a string.
 import { isH2Stream } from './balance.js';
 import { cutOf } from './cuts.js';
+import { STREAMS } from './streams.js';
+import { mix, qualityList, fmtSulfur } from './quality.js';
 
 const M3_PER_BBL = 0.158987;
 const T_PER_MMSCF = 1.1953;                  // tonnes per MMscf, per unit of molecular weight
@@ -22,62 +24,8 @@ export const POOLS = [
   { id: 'burned', label: 'Coke burned in FCC' },
 ];
 
-// per process|stream: [default pool, specific gravity, screening RON, needs hydrotreating]
-const STREAMS = {
-  'desalter|Desalted crude': ['vgo', null],
-  'cdu|C4 & lighter': ['lpg', 0.57, 93],
-  'cdu|Light naphtha': ['naphtha', 0.67, 70, true],
-  'cdu|Heavy naphtha': ['naphtha', 0.75, 40, true],
-  'cdu|Kerosene': ['jet', 0.80, null, true],
-  'cdu|Distillate / AGO': ['diesel', 0.85, null, true],
-  'cdu|Atm. residue': ['fueloil', 0.96],
-  'vdu|Light VGO': ['vgo', 0.91],
-  'vdu|Heavy VGO': ['vgo', 0.93],
-  'vdu|Vacuum residue': ['fueloil', 1.02],
-  'sda|DAO': ['vgo', 0.94],
-  'sda|Pitch': ['fueloil', 1.08],
-  'visbreaker|VB naphtha': ['naphtha', 0.74, 62, true],
-  'visbreaker|VB distillate': ['diesel', 0.86, null, true],
-  'visbreaker|VB residue': ['fueloil', 1.00],
-  'coker|Coker naphtha': ['naphtha', 0.74, 67, true],
-  'coker|Coker distillate': ['diesel', 0.87, null, true],
-  'coker|Coker gas oil': ['vgo', 0.95],
-  'rhc|Naphtha': ['naphtha', 0.73, 65, true],
-  'rhc|Distillate': ['diesel', 0.86, null, true],
-  'rhc|HT VGO': ['vgo', 0.90],
-  'rhc|Unconv. resid': ['fueloil', 1.00],
-  'hoil|Naphtha': ['naphtha', 0.73, 65, true],
-  'hoil|Kerosene': ['jet', 0.82, null, true],
-  'hoil|Gas oil': ['diesel', 0.87, null, true],
-  'hoil|VGO': ['vgo', 0.93],
-  'hoil|Unconv. resid': ['fueloil', 1.04],
-  'fcc|C3/C4 olefins': ['lpg', 0.56, 93],
-  'fcc|FCC naphtha': ['gasoline', 0.75, 92],
-  'fcc|LCO': ['diesel', 0.95, null, true],
-  'fcc|Decant oil': ['fueloil', 1.05],
-  'hcu|C4 & lighter': ['lpg', 0.57, 93],
-  'hcu|HC light naph.': ['gasoline', 0.67, 84],
-  'hcu|HC heavy naph.': ['naphtha', 0.74, 61],
-  'hcu|HC kerosene': ['jet', 0.80],
-  'hcu|HC gas oil': ['diesel', 0.83],
-  'hcu|Unconv. oil': ['vgo', 0.85],
-  'nht|HT heavy naph.': ['naphtha', 0.75, 40],
-  'nht|HT light naph.': ['gasoline', 0.66, 70],
-  'khds|Jet / kero': ['jet', 0.80],
-  'dhds|ULSD': ['diesel', 0.84],
-  'dhds|Light ends': ['lpg', 0.57, 93],
-  'isom|Isomerate': ['gasoline', 0.66, 87],
-  'isom|Isobutane': ['lpg', 0.56, 93],
-  'ref|Reformate': ['gasoline', 0.80, 98],
-  'ref|LPG': ['lpg', 0.55, 93],
-  'alky|Alkylate': ['gasoline', 0.70, 96],
-  'alky|C3 / nC4': ['lpg', 0.56, 93],
-  'poly|Poly naphtha': ['gasoline', 0.73, 95],
-  'poly|Oligomers': ['diesel', 0.79, null, true],
-  'poly|Unreacted C3/C4': ['lpg', 0.55, 93],
-  'ether|MTBE / ETBE': ['gasoline', 0.75, 108],
-  'ether|C4 raffinate': ['lpg', 0.60, 93],
-};
+// product limits to flag, wt% sulfur
+const SPEC = { gasoline: [0.001, '10 ppm gasoline'], jet: [0.3, '0.3 wt% jet'], diesel: [0.0015, '15 ppm diesel'], fueloil: [0.5, '0.5 wt% marine fuel'] };
 
 // gravity of an outside feed to a unit that nothing on the canvas supplies
 const FEED_SG = { vdu: 0.96, sda: 1.02, visbreaker: 1.0, coker: 1.02, rhc: 1.0, hoil: 1.02, fcc: 0.92, hcu: 0.93,
@@ -108,15 +56,23 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
         if (pr.unit === 'gas') pool = 'fuelgas';
         else if (pr.unit === 'wt') pool = pr.short === 'Coke (burned)' ? 'burned' : 'coke';
         else pool = pools[key] || pool0 || 'vgo';
-        const sg = crude?.cutSg?.[b.pid]?.[pr.short] ?? sg0 ?? crudeSg;
-        item = { key, unit: p.abbr, stream: pr.short, kind: pr.unit, pool, sg, ron, raw, color: cutOf(pr.name).color, bpd: 0, tpd: 0, mmscfd: 0 };
+        item = { key, unit: p.abbr, stream: pr.short, kind: pr.unit, pool, sg0, ron0: ron, raw, color: cutOf(pr.name).color, bpd: 0, tpd: 0, mmscfd: 0, parts: [] };
         items.set(key, item);
       }
       const v = flow.v * part;
-      if (flow.u === 'bpd') { item.bpd += v; item.tpd += v * M3_PER_BBL * item.sg; }
-      else if (flow.u === 'MMscf/d') { item.mmscfd += v; item.tpd += v * T_PER_MMSCF * MW.gas; }
-      else item.tpd += v;
+      const q = bal.quality?.stream[`${b.uid}|${pr.short}`];
+      const sg = q?.sg ?? item.sg0 ?? crudeSg;
+      let t = v;
+      if (flow.u === 'bpd') { t = v * M3_PER_BBL * sg; item.bpd += v; }
+      else if (flow.u === 'MMscf/d') { t = v * T_PER_MMSCF * MW.gas; item.mmscfd += v; }
+      item.tpd += t;
+      // gas is desulfurized before it is burned, so its sulfur counts as removed
+      item.parts.push({ t, q: flow.u === 'MMscf/d' ? { s: 0 } : { ron: item.ron0, ...q, sg: flow.u === 'bpd' ? sg : null } });
     }
+  }
+  for (const item of items.values()) {
+    item.q = mix(item.parts);
+    item.ron = item.q?.ron ?? item.ron0;
   }
 
   /* feedstocks: crude, plus anything fed to a unit from outside the canvas */
@@ -158,7 +114,8 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
     const sum = k => list.reduce((s, i) => s + i[k], 0);
     const bpd = sum('bpd');
     const rated = pool.id === 'gasoline' && bpd > 0 && list.every(i => i.ron);
-    return { ...pool, items: list, bpd, tpd: sum('tpd'), mmscfd: sum('mmscfd'),
+    const q = pool.liquid && crude ? mix(list.flatMap(i => i.parts)) : null;
+    return { ...pool, items: list, bpd, tpd: sum('tpd'), mmscfd: sum('mmscfd'), q,
       ron: rated ? list.reduce((s, i) => s + i.ron * i.bpd, 0) / bpd : null };
   }).filter(p => p.items.length);
 
@@ -166,11 +123,25 @@ export function summarize({ blocks, edges, procById, bal, crude, pools = {} }) {
   if (h.plant > 0.05) feedList.push({ label: 'Hydrogen from H₂ plant', bpd: 0, tpd: h.plant * T_PER_MMSCF * MW.h2, mmscfd: h.plant });
 
   const total = (list, k) => list.reduce((s, x) => s + x[k], 0);
+
+  /* sulfur: what comes in with the crude and does not leave in a product */
+  let sulfur = null;
+  const crudeS = crude?.whole?.s;
+  if (crudeS != null && feedList.every(f => f.crude || !f.bpd)) {
+    const products = blend.flatMap(p => p.items).filter(i => i.kind !== 'h2');
+    const known = products.filter(i => i.q?.s != null);
+    const sin = total(feedList.filter(f => f.crude), 'tpd') * crudeS / 100;
+    const sout = known.reduce((t, i) => t + i.tpd * i.q.s / 100, 0);
+    if (total(known, 'tpd') >= 0.98 * total(products, 'tpd')) {
+      sulfur = { in: sin, out: sout, removed: Math.max(0, sin - sout) };
+      if (sulfur.removed > 0.5) blend.push({ id: 'sulfur', label: 'Sulfur removed (to SRU)', items: [], bpd: 0, mmscfd: 0, tpd: sulfur.removed });
+    }
+  }
   const liquidIn = total(feedList, 'bpd'), liquidOut = total(blend.filter(p => p.liquid), 'bpd');
   const inT = total(feedList, 'tpd'), outT = total(blend, 'tpd');
 
   return {
-    blend, hydrogen,
+    blend, hydrogen, sulfur,
     mass: { feeds: feedList, products: blend, inT, outT, diffT: inT - outT, liquidIn, liquidOut,
       crudeBpd: total(feedList.filter(f => f.crude), 'bpd') },
   };
@@ -189,7 +160,7 @@ function blendHtml(s) {
   return s.blend.filter(p => p.liquid).map(p => `
     <div class="pool">
       <div class="pool-h"><b>${p.label}</b><span>${int(p.bpd)} bpd · ${pct(p.bpd, base)} of crude</span></div>
-      ${p.ron ? `<div class="pool-note">Estimated pool RON ≈ ${p.ron.toFixed(1)} (linear by volume, screening only)</div>` : ''}
+      ${poolNote(p)}
       ${p.items.map(i => `
         <div class="blend-row">
           <div class="nm"><i class="sw" style="background:${i.color}"></i><span>${i.unit} · ${i.stream}${i.raw && ['gasoline', 'jet', 'diesel'].includes(p.id) ? ' <em>untreated</em>' : ''}</span></div>
@@ -199,6 +170,19 @@ function blendHtml(s) {
           <select data-key="${esc(i.key)}" aria-label="Pool for ${i.unit} ${i.stream}">${options(p.id)}</select>
         </div>`).join('')}
     </div>`).join('') || '<p class="sheet-sub">No liquid products yet.</p>';
+}
+
+// qualities that matter for each pool, and whether it misses its sulfur limit
+function poolNote(p) {
+  const only = { RON: 'gasoline', Cetane: 'diesel', 'Smoke pt': 'jet', CCR: 'fueloil', 'Ni+V': 'fueloil' };
+  const list = qualityList(p.q)
+    .filter(([k]) => !['SG', 'N+2A', 'Nitrogen', 'RON'].includes(k) && (!only[k] || only[k] === p.id))
+    .map(([k, v]) => `${k} ${v}`);
+  if (p.ron) list.unshift(`RON ≈ ${p.ron.toFixed(1)}`);
+  if (!list.length) return '';
+  const spec = SPEC[p.id];
+  const off = spec && p.q?.s > spec[0];
+  return `<div class="pool-note">${list.join(' · ')}</div>${off ? `<div class="pool-note bad">Sulfur ${fmtSulfur(p.q.s)} is above the ${spec[1]} limit</div>` : ''}`;
 }
 
 function hydrogenHtml(s) {
@@ -236,6 +220,10 @@ function massHtml(s) {
       ${row('Total products', m.liquidOut, m.outT, 'sum')}
       ${row('Not accounted (feed − products)', 0, m.diffT, 'diff')}
     </tbody></table>
+    ${s.sulfur ? `<table class="bal"><thead><tr><th>Sulfur</th><th>t/d</th></tr></thead><tbody>
+      <tr><td>In with the crude</td><td>${dec(s.sulfur.in)}</td></tr>
+      <tr><td>Left in products</td><td>${dec(s.sulfur.out)}</td></tr>
+      <tr class="sum"><td>Removed, to sulfur recovery</td><td>${dec(s.sulfur.removed)}</td></tr></tbody></table>` : ''}
     <p class="sheet-sub">Liquid volume ${gain >= 0 ? 'gain' : 'loss'}: ${Math.abs(gain).toFixed(1)}%. Masses use typical stream densities${s.assaySg ? ' (crude and CDU/VDU cuts from the assay)' : ''} and a fuel-gas molecular weight of ${MW.gas}. The unaccounted line covers sulfur and water removed, streams that are not estimated, and yield assumptions that do not close exactly.</p>`;
 }
 

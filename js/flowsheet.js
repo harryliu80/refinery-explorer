@@ -7,11 +7,13 @@ import { balance, edgeKey, isH2Stream, yieldOf, h2UseOf, addLink, removeLink, se
 import { PRESETS } from './presets.js';
 import { activeCrude, openCrudeSheet } from './crude.js';
 import { summarize, reportHtml } from './report.js';
+import { qualityList, feedWarnings } from './quality.js';
 
 const BLOCK_W = 226;
 const GAP = 22;
 const COL_W = 330;
 const GAS_UNITS = ['gasplant', 'amine', 'sru', 'h2'];   // no bpd basis
+const ASSAY_UNITS = ['cdu', 'vdu', 'coker', 'ref'];     // yields follow the crude
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 let S = null;          // {v:2, blocks:[{uid,pid,x,y,cap}], edges:[{from,s,to}], view:{x,y,scale}}
@@ -34,6 +36,8 @@ const procById = id => DATA.processes.find(p => p.id === id);
 const procOf = block => procById(block.pid);
 const blockByUid = uid => S.blocks.find(b => b.uid === uid);
 const streamOf = (pid, s) => procById(pid).products.find(pr => pr.short === s);
+const chips = q => `<div class="q-chips">${qualityList(q).map(([k, v]) => `<span><i>${k}</i>${v}</span>`).join('')}</div>`;
+const warningsOf = b => feedWarnings(b.pid, BAL.quality?.feed[b.uid]);
 
 const num = v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v >= 10 || v === 0 ? String(Math.round(v)) : v.toFixed(1);
 const fmtFlow = f => !f ? '–' : f.u === 'bpd' ? num(f.v) : `${num(f.v)} ${f.u === 't/d' ? 't/d' : 'MMscf'}`;
@@ -131,9 +135,9 @@ export async function renderFlowsheet(view, titleEl, data) {
   view.querySelector('#btnPresets').onclick = openPresets;
   els.btnCrude.onclick = () => openCrudeSheet(drawer, {
     onChange: redrawAll,
-    hasOverrides: () => S.blocks.some(b => (b.pid === 'cdu' || b.pid === 'vdu') && b.y && Object.keys(b.y).length),
+    hasOverrides: () => S.blocks.some(b => ASSAY_UNITS.includes(b.pid) && b.y && Object.keys(b.y).length),
     resetOverrides: () => {
-      for (const b of S.blocks) if (b.pid === 'cdu' || b.pid === 'vdu') delete b.y;
+      for (const b of S.blocks) if (ASSAY_UNITS.includes(b.pid)) delete b.y;
       redrawAll();
       persist();
     },
@@ -232,6 +236,7 @@ function makeBlockEl(b) {
       <div class="b-name">${p.name}</div>
       <div class="b-cap ${overloaded(b) ? 'over' : ''}">${capLine(b)}</div>
       ${BAL.h2.demand[b.uid] ? `<div class="b-h2">H&#8322; use ${num(BAL.h2.demand[b.uid])} MMscf/d</div>` : ''}
+      ${warningsOf(b).length ? '<div class="b-warn">&#9888; feed over guide limits</div>' : ''}
     </div>
     ${ins ? `<div class="b-ins">${ins}</div>` : ''}
     <div class="b-outs">${outs}</div>`;
@@ -623,11 +628,14 @@ function yieldField(b, p, pr) {
   if (pr.unit == null) return `<p class="sheet-sub">Quantity not estimated for this stream (depends on composition or sulfur content).</p>`;
   if (b.pid === 'h2') return `<p class="sheet-sub">The plant makes whatever the reformer gas does not cover.</p>`;
   const basis = { vol: 'vol% of', gas: 'scf per bbl of', h2: 'scf per bbl of', wt: 'wt% of' }[pr.unit];
+  const fromQuality = BAL.dyn?.[b.uid]?.[pr.short];
   const fromAssay = CRUDE?.[b.pid]?.[pr.short];
-  const def = fromAssay ?? pr.yield;
-  const origin = fromAssay != null ? 'from the crude assay' : pr.book ? 'from the book' : 'a typical estimate, adjust to your crude or case';
+  const def = fromQuality ?? fromAssay ?? pr.yield;
+  const origin = fromQuality != null
+    ? (b.pid === 'coker' ? 'from the feed carbon residue (book Eq. 25.1)' : 'from the feed N+2A (book Figs 31.9–31.12)')
+    : fromAssay != null ? 'from the crude assay' : pr.book ? 'from the book' : 'a typical estimate, adjust to your crude or case';
   return `<label class="fld">Yield &mdash; ${basis} ${p.abbr} feed
-      <input class="cap-input" id="yInput" type="number" inputmode="decimal" min="0" step="0.1" value="${yieldOf(b, pr, CRUDE) ?? ''}" placeholder="${def ?? ''}"></label>
+      <input class="cap-input" id="yInput" type="number" inputmode="decimal" min="0" step="0.1" value="${yieldOf(b, pr, CRUDE, BAL.dyn) ?? ''}" placeholder="${def ?? ''}"></label>
     <p class="sheet-sub">Default ${def}: ${origin}. Clear the box to restore it.</p>`;
 }
 
@@ -640,6 +648,7 @@ function openStreamSheet(uid, s) {
     <h3><span class="sw" style="background:${cutOf(pr.name).color}"></span>${p.abbr} &middot; ${pr.short}</h3>
     <p class="sheet-sub">${pr.name}${pr.dest ? ` &rarr; ${pr.dest}` : ''}</p>
     <div class="flow-total">Flow <b id="shFlow"></b></div>
+    <div id="shQual"></div>
     ${yieldField(b, p, pr)}
     <div id="destList"></div>
     <div class="sheet-actions"><button class="btn primary" id="shDone">Done</button></div>`);
@@ -650,6 +659,8 @@ function openStreamSheet(uid, s) {
   // values only, so typing in a box never loses focus
   const update = () => {
     el.querySelector('#shFlow').textContent = fmtFlowLong(BAL.flows[`${uid}|${s}`]);
+    el.querySelector('#shQual').innerHTML = !CRUDE ? '<p class="sheet-sub">Choose a crude (Crude button) to see stream qualities.</p>'
+      : chips(BAL.quality?.stream[`${uid}|${s}`]);
     list.querySelectorAll('.dest-row.on').forEach(row => {
       const e = linkTo(row.dataset.to);
       const input = row.querySelector('.share-in');
@@ -782,6 +793,8 @@ function openBlockSheet(uid) {
       <input class="cap-input" id="capInput" type="number" inputmode="numeric" min="0" step="1000" value="${b.cap || ''}" placeholder="e.g. 100000">
     </label>
     ${sizable(b) ? `<p class="sheet-sub">Streams deliver ${Math.round(BAL.feed[uid]).toLocaleString('en-US')} bpd (${b.cap ? Math.round(BAL.feed[uid] / b.cap * 100) + '% of capacity' : 'no capacity set'}).</p>` : ''}
+    ${BAL.quality?.feed[uid] ? `<div class="dest-k">Feed quality</div>${chips(BAL.quality.feed[uid])}` : ''}
+    ${warningsOf(b).map(w => `<p class="sheet-sub bad">&#9888; ${w}</p>`).join('')}
     ${p.h2_use ? `<label class="fld">Hydrogen consumption, scf per bbl of feed (${p.h2_use_book ? 'book' : 'typical estimate'}: ${p.h2_use})
       <input class="cap-input" id="h2Input" type="number" inputmode="numeric" min="0" step="50" value="${h2UseOf(b, p)}"></label>` : ''}
     <div class="dest-k">Inlet streams</div>${inlets}

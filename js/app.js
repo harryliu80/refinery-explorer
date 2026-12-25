@@ -89,7 +89,7 @@ async function renderAbout() {
       <p>1. Browse each process: feed, product yields, utility consumption, hydrogen balance, operating cost and investment.</p>
       <p>2. In the Flowsheet tab, add units or load a preset. Tap a product stream to choose where it goes, or drag its dot onto another unit. A stream can be split between several units by percentage.</p>
       <p>3. Flows are computed from the crude capacity, each unit's yields and the split percentages. Tap a stream to change its yield; tap a unit to change capacity or hydrogen use.</p>
-      <p>4. Tap <b>Crude</b> to import an assay (.xlsx or a pasted TBP table): CDU and VDU yields are then cut from its distillation curve. The file is read on your device and never uploaded.</p>
+      <p>4. Tap <b>Crude</b> to import an assay file (a single TBP assay, or a table with one crude per column) and pick a crude. CDU and VDU yields are cut from its distillation curve, and its qualities (gravity, sulfur, carbon residue, metals, octane, cetane) are carried stream by stream. Coker yields follow the feed carbon residue and reformate yield follows feed N+2A. The file is read on your device and never uploaded.</p>
       <p>5. Below the flowsheet: product blending, hydrogen balance and the overall material balance.</p>
       <p class="note">These are screening estimates, not a rigorous simulation. Many default yields and hydrogen consumptions are typical assumptions rather than book values (each stream says which). Gas plant, amine and sulfur unit outputs are not estimated.</p>
     </div>`;

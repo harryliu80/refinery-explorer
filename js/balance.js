@@ -2,6 +2,7 @@
 //
 // Liquids are vol% of the unit's liquid feed (bpd). Gas and hydrogen are
 // scf per bbl of feed (MMscf/d). Coke is wt% of feed (t/d).
+import { streamQualities, qualityYields } from './quality.js';
 
 const M3_PER_BBL = 0.158987;
 
@@ -9,16 +10,32 @@ export const edgeKey = e => `${e.from}|${e.s}|${e.to}`;
 
 export const isH2Stream = pr => pr.unit === 'h2';
 
-// a yield typed on the unit wins, then the crude assay (CDU/VDU), then the default
-export function yieldOf(block, pr, crude) {
-  return block.y?.[pr.short] ?? crude?.[block.pid]?.[pr.short] ?? pr.yield ?? null;
+// a yield typed on the unit wins, then one set by feed quality (coker, reformer),
+// then the crude assay (CDU/VDU), then the default
+export function yieldOf(block, pr, crude, fromQuality) {
+  return block.y?.[pr.short] ?? fromQuality?.[block.uid]?.[pr.short] ?? crude?.[block.pid]?.[pr.short] ?? pr.yield ?? null;
 }
 
 export function h2UseOf(block, proc) {
   return block.h2use ?? proc.h2_use ?? 0;
 }
 
+// With a crude assay, stream qualities are carried along and some yields follow
+// from them, so flows and qualities are solved in turn until they agree.
 export function balance(blocks, edges, procById, crude = null) {
+  let dyn = {};
+  for (let pass = 0; ; pass++) {
+    const result = solve(blocks, edges, procById, crude, dyn);
+    result.dyn = dyn;
+    if (!crude) return result;
+    result.quality = streamQualities(blocks, edges, procById, crude, result, (b, pr) => yieldOf(b, pr, crude, dyn));
+    const next = qualityYields(blocks, result.quality.feed);
+    if (pass >= 4 || JSON.stringify(next) === JSON.stringify(dyn)) return result;
+    dyn = next;
+  }
+}
+
+function solve(blocks, edges, procById, crude, dyn) {
   const byUid = new Map(blocks.map(b => [b.uid, b]));
   const stream = e => procById(byUid.get(e.from).pid).products.find(p => p.short === e.s);
   const liquidIn = new Map(blocks.map(b => [b.uid, []]));
@@ -37,7 +54,7 @@ export function balance(blocks, edges, procById, crude = null) {
       const inlets = liquidIn.get(b.uid);
       if (!inlets.length) continue;
       const v = inlets.reduce((sum, e) =>
-        sum + feed[e.from] * (yieldOf(byUid.get(e.from), stream(e), crude) || 0) / 100 * share(e), 0);
+        sum + feed[e.from] * (yieldOf(byUid.get(e.from), stream(e), crude, dyn) || 0) / 100 * share(e), 0);
       change = Math.max(change, Math.abs(v - feed[b.uid]));
       feed[b.uid] = v;
     }
@@ -47,7 +64,7 @@ export function balance(blocks, edges, procById, crude = null) {
   const flows = {};     // `${uid}|${short}` -> {v, u} or null when not estimated
   for (const b of blocks) {
     for (const pr of procById(b.pid).products) {
-      const y = yieldOf(b, pr, crude), f = feed[b.uid];
+      const y = yieldOf(b, pr, crude, dyn), f = feed[b.uid];
       let flow = null;
       if (y != null && f) {
         if (pr.unit === 'vol') flow = { v: f * y / 100, u: 'bpd' };
