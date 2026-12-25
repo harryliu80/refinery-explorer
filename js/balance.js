@@ -13,7 +13,7 @@ export const isH2Stream = pr => pr.unit === 'h2';
 // a yield typed on the unit wins, then one set by feed quality (coker, reformer),
 // then the crude assay (CDU/VDU), then the default
 export function yieldOf(block, pr, crude, fromQuality) {
-  return block.y?.[pr.short] ?? fromQuality?.[block.uid]?.[pr.short] ?? crude?.[block.pid]?.[pr.short] ?? pr.yield ?? null;
+  return block.yo?.[pr.short] ?? fromQuality?.[block.uid]?.[pr.short] ?? crude?.[block.pid]?.[pr.short] ?? pr.yield ?? null;
 }
 
 export function h2UseOf(block, proc) {

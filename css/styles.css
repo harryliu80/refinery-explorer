@@ -394,6 +394,9 @@ table.bal td.bad, .sheet-sub.bad { color: var(--danger); font-weight: 700; }
 .pool-note.bad { color: var(--danger); font-weight: 700; }
 .cr-list { max-height: 46vh; overflow-y: auto; margin: 8px 0; padding-right: 2px; border-bottom: 1px solid var(--border); }
 .dest-row .pick .note { color: var(--warn); }
+.case-acts { margin-left: auto; display: flex; gap: 5px; flex: none; }
+.case-acts .da { margin-left: 0; padding: 7px 9px; }
+.case-acts .del { color: var(--danger); }
 #crDrop { margin-top: 8px; width: 100%; }
 
 /* finished product quality */

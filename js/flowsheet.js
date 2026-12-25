@@ -10,6 +10,7 @@ import { summarize, reportHtml } from './report.js';
 import { qualityList, feedWarnings } from './quality.js';
 import { STREAMS } from './streams.js';
 import { unitEnergy } from './energy.js';
+import { listCases, snapshot, keepCase, dropCase, restoreSettings, fileText, readCaseFile } from './cases.js';
 
 const BLOCK_W = 226;
 const GAP = 22;
@@ -61,10 +62,24 @@ function migrate(state) {
 }
 
 function fillShares(state) {
+  for (const b of state.blocks) {
+    if (typeof b.y === 'number' && Number.isFinite(b.y)) continue;
+    if (b.y && typeof b.y === 'object') b.yo = b.y;
+    b.y = 20;
+  }
   for (const e of state.edges) {
     if (e.share == null) e.share = Math.round(1000 / state.edges.filter(x => x.from === e.from && x.s === e.s).length) / 10;
   }
   return state;
+}
+
+let following = false;
+function followOtherTabs(view, titleEl, data) {
+  if (following) return;
+  following = true;
+  window.addEventListener('storage', ev => {
+    if (ev.key === 'refinery-explorer:flowsheet' && location.hash.startsWith('#/flowsheet')) renderFlowsheet(view, titleEl, data);
+  });
 }
 
 export async function renderFlowsheet(view, titleEl, data) {
@@ -96,6 +111,7 @@ export async function renderFlowsheet(view, titleEl, data) {
         <button class="btn primary" id="btnAdd">+ Add unit</button>
         <button class="btn" id="btnPresets">Presets</button>
         <button class="btn" id="btnCrude">Crude</button>
+        <button class="btn" id="btnCases">Save / load</button>
         <button class="btn danger" id="btnDelete" style="display:none">Delete</button>
         <button class="btn danger" id="btnClear">Clear</button>
         <button class="btn" id="btnSide">Hide results</button>
@@ -144,11 +160,12 @@ export async function renderFlowsheet(view, titleEl, data) {
 
   view.querySelector('#btnAdd').onclick = openPalette;
   view.querySelector('#btnPresets').onclick = openPresets;
+  view.querySelector('#btnCases').onclick = openCases;
   els.btnCrude.onclick = () => openCrudeSheet(drawer, {
     onChange: redrawAll,
-    hasOverrides: () => S.blocks.some(b => ASSAY_UNITS.includes(b.pid) && b.y && Object.keys(b.y).length),
+    hasOverrides: () => S.blocks.some(b => ASSAY_UNITS.includes(b.pid) && b.yo && Object.keys(b.yo).length),
     resetOverrides: () => {
-      for (const b of S.blocks) if (ASSAY_UNITS.includes(b.pid)) delete b.y;
+      for (const b of S.blocks) if (ASSAY_UNITS.includes(b.pid)) delete b.yo;
       redrawAll();
       persist();
     },
@@ -186,6 +203,7 @@ export async function renderFlowsheet(view, titleEl, data) {
   view.querySelector('#zoomFit').onclick = fitView;
 
   window.scrollTo(0, 0);
+  followOtherTabs(view, titleEl, data);
   setupPanZoom();
   redrawAll();
   if (S.untidy) {
@@ -785,9 +803,9 @@ function openStreamSheet(uid, s) {
   list.addEventListener('focusout', () => setTimeout(update, 0));
   el.querySelector('#yInput')?.addEventListener('input', ev => {
     const v = parseFloat(ev.target.value);
-    b.y = b.y || {};
-    if (Number.isFinite(v) && v >= 0) b.y[s] = v;
-    else delete b.y[s];
+    b.yo = b.yo || {};
+    if (Number.isFinite(v) && v >= 0) b.yo[s] = v;
+    else delete b.yo[s];
     apply();
   });
   el.querySelector('#shDone').onclick = close;
@@ -905,6 +923,130 @@ function openBlockSheet(uid) {
     persist();
   };
   el.querySelector('a.btn').addEventListener('click', () => { commit(); close(); });
+}
+
+/* ================= saved cases ================= */
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function currentCase(name) {
+  return snapshot(name, S, {
+    units: S.blocks.length,
+    nci: els.nci.textContent,
+    crude: CRUDE ? CRUDE.name : 'generic',
+  });
+}
+
+function download(name, cases) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([fileText(cases)], { type: 'application/json' }));
+  a.download = name.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.refinery.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function openCases() {
+  const { el, close } = drawer(`
+    <h3>Save or load a case</h3>
+    <p class="sheet-sub">A case holds the units, capacities, links, splits, typed values, product pools and the crude.
+      Cases saved here stay in this browser only. Save to a file to keep a copy that survives clearing the browser
+      or to move it to another computer; the file includes the chosen crude's assay data.</p>
+    <label class="fld">Case name<input class="cap-input" id="caseName" maxlength="60" autocomplete="off"></label>
+    <div class="sheet-actions">
+      <button class="btn primary" id="caseSave">Save case</button>
+      <button class="btn" id="caseSaveFile">Save to file</button>
+    </div>
+    <p class="sheet-sub" id="caseMsg" role="status"></p>
+    <div class="dest-k">Saved cases</div>
+    <div id="caseList"></div>
+    <label class="btn file-btn">Open a case file<input type="file" id="caseFile" accept=".json,application/json"></label>
+    <div class="sheet-actions"><button class="btn primary" id="caseDone">Done</button></div>`);
+
+  const $ = s => el.querySelector(s);
+  const nameIn = $('#caseName');
+  const msg = (t, bad) => { $('#caseMsg').textContent = t; $('#caseMsg').classList.toggle('bad', !!bad); };
+  const typed = () => nameIn.value.trim().replace(/[<>"]/g, '') || 'Case ' + (listCases().length + 1);
+  const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); };
+
+  const render = () => {
+    const list = listCases();
+    $('#caseList').innerHTML = list.length ? list.map((c, i) => `
+      <div class="dest-row" data-i="${i}">
+        <span class="dn"><b>${esc(c.name)}</b><span>${esc([when(c.saved), c.summary.units + ' units', 'NCI ' + c.summary.nci, c.summary.crude].filter(Boolean).join(' · '))}</span></span>
+        <span class="case-acts">
+          <button class="da" data-act="load">Load</button>
+          <button class="da" data-act="file">File</button>
+          <button class="da del" data-act="del">Delete</button>
+        </span>
+      </div>`).join('') : '<p class="sheet-sub">No saved case yet.</p>';
+  };
+  const label = () => { $('#caseSave').textContent = listCases().some(c => c.name === nameIn.value.trim()) ? 'Replace case' : 'Save case'; };
+
+  const open = c => {
+    const kept = restoreSettings(c);
+    S = fillShares(JSON.parse(JSON.stringify(c.flowsheet)));
+    uidCounter = 1 + S.blocks.reduce((m, b) => Math.max(m, parseInt(b.uid.slice(1)) || 0), 0);
+    selected = null;
+    save('caseName', c.name);
+    redrawAll();
+    fitView();
+    nameIn.value = c.name;
+    label();
+    msg(kept ? `Loaded “${c.name}”.` : `Loaded “${c.name}”, but this browser has no room to keep its crude.`, !kept);
+  };
+
+  el.addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-act]');
+    if (!btn) return;
+    const c = listCases()[btn.closest('[data-i]').dataset.i];
+    if (btn.dataset.act === 'load') open(c);
+    else if (btn.dataset.act === 'file') download(c.name, [c]);
+    else if (btn.dataset.sure) { dropCase(c.name); render(); label(); msg(`Deleted “${c.name}”.`); }
+    else { btn.dataset.sure = '1'; btn.textContent = 'Really delete?'; }
+  });
+
+  $('#caseSave').onclick = () => {
+    if (!S.blocks.length) return msg('The flowsheet is empty: add units first.', true);
+    const c = currentCase(typed());
+    const ok = keepCase(c);
+    nameIn.value = c.name;
+    save('caseName', c.name);
+    render();
+    label();
+    msg(ok ? `Saved “${c.name}”.` : 'This browser did not keep it. Use “Save to file” instead.', !ok);
+  };
+  $('#caseSaveFile').onclick = () => {
+    if (!S.blocks.length) return msg('The flowsheet is empty: add units first.', true);
+    const c = currentCase(typed());
+    download(c.name, [c]);
+    msg(`Downloaded “${c.name}”.`);
+  };
+  $('#caseFile').addEventListener('change', async ev => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      const found = readCaseFile(await file.text(), procById);
+      // an imported case never silently replaces one saved here
+      const names = new Set(listCases().map(c => c.name));
+      for (const c of found.reverse()) {
+        let name = c.name;
+        for (let n = 2; names.has(name); n++) name = `${c.name} (${n})`;
+        c.name = name;
+        names.add(name);
+        keepCase(c);
+      }
+      render();
+      open(found[found.length - 1]);
+    } catch (e) { msg(e.message || 'Could not read this file.', true); }
+    ev.target.value = '';
+  });
+  nameIn.addEventListener('input', label);
+  $('#caseDone').onclick = close;
+  nameIn.value = load('caseName', '');
+  render();
+  label();
 }
 
 /* ================= presets ================= */

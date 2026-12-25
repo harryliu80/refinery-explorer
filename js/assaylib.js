@@ -5,7 +5,7 @@ const CUTS = ['NC1', 'NC2', 'NC3', 'IC4', 'NC4', 'LN1', 'HN1', 'NK1', 'KE1', 'HK
 // upper boiling point of each cut; the light ends all count as below 30 °C
 const TOPS = [30, 30, 30, 30, 30, 95, 150, 175, 225, 260, 275, 360, 370, 500, 540, 555, Infinity];
 const PROPS = { wt: 'WBAL', vol: 'VBAL', sg: 'ISPG', s: 'ISUL', ccr: 'ICCR', ni: 'INIK', v: 'IVAN', n: 'ITNT', ron: 'IRON', cetane: 'ICTI', smoke: 'ISMK', n2a: 'IN2A',
-  olefins: 'IOLF', aromatics: 'IARO', benzene: 'IBNZ', pour: 'IPOR', cloud: 'ICLD' };
+  olefins: 'IOLF', aromatics: 'IARO', benzene: 'IBNZ', pour: 'IPOR', cloud: 'ICLD', visc: 'IV50' };
 const CODE = new RegExp(`^\\*?(${Object.values(PROPS).join('|')})(${CUTS.join('|')})$`);
 
 // cut points that match the table's own cuts
@@ -14,6 +14,9 @@ export const LIB_CUTS = [30, 95, 175, 260, 360, 500, 555];
 // cold-flow points do not blend linearly: blend an index of the absolute temperature
 export const coldIndex = c => ((c * 1.8 + 32 + 460) / 287.2) ** 12.5;
 export const coldTemp = i => (i ** 0.08 * 287.2 - 460 - 32) / 1.8;
+// viscosity (cSt at 50 °C) blends by mass through the index the assay table uses
+export const viscIndex = v => 41.107 - 49.083 * Math.log10(Math.log10(Math.max(v, 0.3) + 0.8));
+export const viscFromIndex = i => 10 ** (10 ** ((41.107 - i) / 49.083)) - 0.8;
 // the table has no freeze point; it sits a few degrees above the cloud point
 export const FREEZE_ABOVE_CLOUD = 3;
 
@@ -114,7 +117,14 @@ export function rangeQuality(crude, lo, hi) {
     return coldTemp(sum(i => has(i) ? (p.vol[i] || 0) * coldIndex(value(key, i)) : 0) / known);
   };
   const cloud = cold('cloud');
+  const viscosity = () => {
+    const has = i => value('visc', i) > 0;
+    const known = sum(i => has(i) ? p.wt[i] || 0 : 0);
+    if (!(known > 0) || known < 0.6 * sum(i => p.wt[i] || 0)) return null;
+    return viscFromIndex(sum(i => has(i) ? (p.wt[i] || 0) * viscIndex(value('visc', i)) : 0) / known);
+  };
   return {
+    visc: viscosity(),
     sg: sum(i => (p.vol[i] || 0) * (p.sg[i] || 0)) / vol,
     s: average('s', 'wt', 0.8),
     ccr: hasCcr ? residual('ccr') : null,

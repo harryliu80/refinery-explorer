@@ -3,7 +3,8 @@
 import { isH2Stream } from './balance.js';
 import { cutOf } from './cuts.js';
 import { STREAMS } from './streams.js';
-import { mix, qualityList, fmtSulfur } from './quality.js';
+import { mix, qualityList, fmtSulfur, fmtVisc } from './quality.js';
+import { viscIndex } from './assaylib.js';
 import { energyBalance } from './energy.js';
 
 const M3_PER_BBL = 0.158987;
@@ -188,7 +189,7 @@ function blendHtml(s) {
 // qualities that matter for each pool, and whether it misses its sulfur limit
 function poolNote(p) {
   const only = { RON: 'gasoline', CCR: 'fueloil', 'Ni+V': 'fueloil' };
-  const list = qualityList(p.q)
+  const list = qualityList(p.q, p.id === 'fueloil' ? p.id : undefined)
     .filter(([k]) => !['SG', 'N+2A', 'Nitrogen', 'RON', 'Cetane idx', 'Smoke pt'].includes(k) && (!only[k] || only[k] === p.id))
     .map(([k, v]) => `${k} ${v}`);
   if (p.ron) list.unshift(`RON ≈ ${p.ron.toFixed(1)}`);
@@ -198,7 +199,7 @@ function poolNote(p) {
   return `<div class="pool-note">${list.join(' · ')}</div>${off ? `<div class="pool-note bad">Sulfur ${fmtSulfur(p.q.s)} is above the ${spec[1]} limit</div>` : ''}`;
 }
 
-// finished products against typical specifications (Euro 5 gasoline and diesel, Jet A-1)
+// finished products against typical specifications (Euro 5 gasoline and diesel, Jet A-1, RMG 380 fuel oil)
 const signed = v => v.toFixed(0);
 const one = v => v.toFixed(1);
 const ppm = s => int(s * 1e4);
@@ -216,7 +217,20 @@ const PRODUCTS = [
     { key: 'freeze', head: 'Freeze pt °C', fmt: signed, max: -47, spec: '≤−47' },
     { key: 'smoke', head: 'Smoke pt mm', fmt: signed, min: 25, spec: '≥25' },
     { key: 's', head: 'Sulfur wt%', fmt: s => s.toFixed(2), max: 0.3, spec: '≤0.30' }] },
+  { id: 'fueloil', label: 'Fuel oil', note: 'Marine fuel oil (ISO 8217 RMG 380, IMO 2020 sulfur cap). Ships with scrubbers may burn up to 3.5 wt% sulfur. Viscosity at 50 °C', cols: [
+    { key: 's', head: 'Sulfur wt%', fmt: s => s.toFixed(2), max: 0.5, spec: '≤0.50' },
+    { key: 'visc', head: 'Viscosity cSt', fmt: fmtVisc, max: 380, spec: '≤380' }] },
 ];
+
+// distillate cutter needed to bring a fuel oil pool down to the viscosity limit
+const CUTTER = { visc: 3, sg: 0.85 };
+function cutterNote(pool) {
+  const v = pool.q?.visc;
+  if (!(v > 380)) return '';
+  const perTonne = (viscIndex(380) - viscIndex(v)) / (viscIndex(CUTTER.visc) - viscIndex(380));
+  const bpd = perTonne * pool.tpd / (CUTTER.sg * M3_PER_BBL);
+  return `<p class="sheet-sub">To reach 380 cSt, blend in about <b>${int(bpd)} bpd</b> of distillate cutter (≈${CUTTER.visc} cSt), for example by moving LCO, kerosene or gas oil to this pool in the Blending tab.</p>`;
+}
 const offSpec = (c, v) => v != null && (c.max != null ? v > c.max * (c.max > 0 ? 1.001 : 1) : v < c.min);
 
 function qualityHtml(s) {
@@ -230,7 +244,7 @@ function qualityHtml(s) {
       if (v == null) { if (check) missing.add(c.head); return '<td class="na">–</td>'; }
       return `<td class="${check && offSpec(c, v) ? 'bad' : ''}">${c.fmt(v)}</td>`;
     };
-    const bad = prod.cols.filter(c => offSpec(c, pool.q?.[c.key])).map(c => c.head.replace(/ (vol%|wt%|ppm|mm|°C)$/, ''));
+    const bad = prod.cols.filter(c => offSpec(c, pool.q?.[c.key])).map(c => c.head.replace(/ (vol%|wt%|ppm|mm|°C|cSt)$/, ''));
     const unknown = prod.cols.filter(c => pool.q?.[c.key] == null).length;
     const verdict = bad.length ? `<span class="tag bad">Off spec: ${bad.join(', ')}</span>`
       : unknown ? '<span class="tag">Incomplete data</span>' : '<span class="tag ok">On spec</span>';
@@ -242,6 +256,7 @@ function qualityHtml(s) {
         <tr class="sum"><td>Finished blend</td><td>100</td>${prod.cols.map(c => cell(c, pool.q, true)).join('')}</tr>
         <tr class="diff"><td>Specification</td><td></td>${prod.cols.map(c => `<td>${c.spec}</td>`).join('')}</tr>
       </tbody></table>
+      ${prod.id === 'fueloil' ? cutterNote(pool) : ''}
       <p class="sheet-sub">${prod.note}</p>
     </div>`;
   }).join('');

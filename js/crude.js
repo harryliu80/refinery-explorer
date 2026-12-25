@@ -71,7 +71,7 @@ export function openCrudeSheet(drawer, { onChange, hasOverrides, resetOverrides 
     el.querySelectorAll('#crCuts input').forEach(input => { input.value = cuts[input.dataset.i]; });
     const drop = $('#crDrop');
     drop.style.display = assay ? '' : 'none';
-    if (assay) drop.textContent = assay.p ? `Remove the crude library (${s.lib.length})` : 'Delete this crude';
+    if (assay) drop.textContent = s.lib.some(x => x.id === assay.id) ? `Remove the crude library (${s.lib.length})` : 'Delete this crude';
 
     const crude = activeCrude();
     if (!crude) { $('#crYields').innerHTML = ''; return; }
@@ -139,8 +139,9 @@ export function openCrudeSheet(drawer, { onChange, hasOverrides, resetOverrides 
     if (pick) { s.active = pick.dataset.id || null; msg(''); commit(s); }
     else if (ev.target.id === 'crDrop') {
       const assay = find(s, s.active);
-      if (!assay || !confirm(assay.p ? 'Remove the whole crude library from this browser?' : 'Delete this crude from this browser?')) return;
-      if (assay.p) s.lib = [];
+      const inLib = !!assay && s.lib.some(x => x.id === assay.id);
+      if (!assay || !confirm(inLib ? 'Remove the whole crude library from this browser?' : 'Delete this crude from this browser?')) return;
+      if (inLib) s.lib = [];
       else s.list = s.list.filter(c => c.id !== assay.id);
       s.active = null;
       commit(s);
