@@ -5,7 +5,7 @@ const CUTS = ['NC1', 'NC2', 'NC3', 'IC4', 'NC4', 'LN1', 'HN1', 'NK1', 'KE1', 'HK
 // upper boiling point of each cut; the light ends all count as below 30 °C
 const TOPS = [30, 30, 30, 30, 30, 95, 150, 175, 225, 260, 275, 360, 370, 500, 540, 555, Infinity];
 const PROPS = { wt: 'WBAL', vol: 'VBAL', sg: 'ISPG', s: 'ISUL', ccr: 'ICCR', ni: 'INIK', v: 'IVAN', n: 'ITNT', ron: 'IRON', cetane: 'ICTI', smoke: 'ISMK', n2a: 'IN2A',
-  olefins: 'IOLF', aromatics: 'IARO', benzene: 'IBNZ', pour: 'IPOR', cloud: 'ICLD', visc: 'IV50' };
+  olefins: 'IOLF', aromatics: 'IARO', benzene: 'IBNZ', pour: 'IPOR', cloud: 'ICLD', visc: 'IV50', par: 'IPAR', nap: 'INAP' };
 const CODE = new RegExp(`^\\*?(${Object.values(PROPS).join('|')})(${CUTS.join('|')})$`);
 
 // cut points that match the table's own cuts
@@ -36,6 +36,7 @@ export function parseLibrary(sheets) {
       else if (/^calc api/i.test(label)) info.api = cells;
       else if (/^calc spec/i.test(label)) info.sg = cells;
       else if (/^calc sulfur/i.test(label)) info.sulfur = cells;
+      else if (/^nominal tan/i.test(label)) info.tan = cells;
     }
     if (!info.name || !rows.VBALLN1 || !rows.WBALLN1) continue;
 
@@ -55,7 +56,8 @@ export function parseLibrary(sheets) {
       const apiValue = sig(parseFloat(info.api?.get(col)));
       const crude = {
         id: 'L:' + col, name: count > 1 ? `${name} (${count})` : name, tag: info.tag?.get(col) || '',
-        type: info.type?.get(col) || '', sg, api: apiValue, sulfur: sig(parseFloat(info.sulfur?.get(col))), p,
+        type: info.type?.get(col) || '', sg, api: apiValue, sulfur: sig(parseFloat(info.sulfur?.get(col))),
+        tan: sig(parseFloat(info.tan?.get(col))), p,
       };
       const notes = [];
       if (sg && apiValue && Math.abs(141.5 / sg - 131.5 - apiValue) > 1) notes.push(`API ${apiValue.toFixed(1)} disagrees with SG ${sg.toFixed(3)}`);
@@ -137,6 +139,9 @@ export function rangeQuality(crude, lo, hi) {
     olefins: average('olefins', 'vol', 0.6),
     aromatics: average('aromatics', 'vol', 0.6),
     benzene: average('benzene', 'vol', 0.6),
+    par: average('par', 'vol', 0.6),
+    nap: average('nap', 'vol', 0.6),
+    cloud,
     pour: cold('pour'),
     freeze: cloud == null ? null : cloud + FREEZE_ABOVE_CLOUD,
   };

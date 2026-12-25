@@ -15,6 +15,37 @@ export function activeCrude() {
   return assay ? crudeData(assay, cutsOf(s, assay)) : null;
 }
 
+// every assay kept in this browser, the one in use and the cut points of table assays
+export function allCrudes() {
+  const s = state();
+  return { list: [...s.list, ...s.lib], active: s.active, cuts: s.libCuts };
+}
+
+export function setActiveCrude(id) {
+  save('crudes', { ...state(), active: id });
+}
+
+// reads an assay file into this browser; returns a sentence describing what was read
+export async function importAssayFile(file) {
+  const found = /\.xlsx$/i.test(file.name) ? await parseXlsx(await file.arrayBuffer()) : { points: parseText(await file.text()) };
+  const s = state();
+  if (found.library) {
+    s.lib = found.library;
+    if (!find(s, s.active)) s.active = null;
+    save('crudes', s);
+    if (!state().lib.length) throw new Error('This browser has no room to keep the library.');
+    const flagged = found.library.filter(x => x.note).length;
+    return `Loaded ${found.library.length} crudes.` + (flagged ? ` ${flagged} have a data warning.` : '');
+  }
+  const name = file.name.replace(/\.\w+$/, '').replace(/\s*assay tables?$/i, '').slice(0, 48);
+  const id = 'c' + Date.now().toString(36);
+  s.list.push({ id, name, points: found.points, wt: found.wt ?? null, api: found.api ?? null, sulfur: found.sulfur ?? null });
+  s.active = id;
+  save('crudes', s);
+  return `Read ${found.points.length} TBP points${found.sheet ? ` from “${found.sheet}”` : ''}.`
+    + (found.flagged ? ` ${found.flagged} sheets are marked as misbound in this file and were ignored.` : '');
+}
+
 const meta = c => [
   c.api != null ? `API ${Number(c.api).toFixed(1)}` : null,
   c.sulfur != null ? `S ${Number(c.sulfur).toFixed(2)} wt%` : null,
@@ -103,22 +134,10 @@ export function openCrudeSheet(drawer, { onChange, hasOverrides, resetOverrides 
     if (!file) return;
     msg('Reading…');
     try {
-      const found = /\.xlsx$/i.test(file.name) ? await parseXlsx(await file.arrayBuffer()) : { points: parseText(await file.text()) };
-      if (found.library) {
-        const s = state();
-        s.lib = found.library;
-        if (!find(s, s.active)) s.active = null;
-        save('crudes', s);
-        if (!state().lib.length) throw new Error('This browser has no room to keep the library.');
-        commit(s);
-        const flagged = found.library.filter(c => c.note).length;
-        msg(`Loaded ${found.library.length} crudes. Search, then click one.` + (flagged ? ` ${flagged} have a data warning.` : ''));
-      } else {
-        const name = file.name.replace(/\.\w+$/, '').replace(/\s*assay tables?$/i, '').slice(0, 48);
-        add({ name, points: found.points, wt: found.wt ?? null, api: found.api ?? null, sulfur: found.sulfur ?? null },
-          `Read ${found.points.length} TBP points${found.sheet ? ` from “${found.sheet}”` : ''}.`
-          + (found.flagged ? ` ${found.flagged} sheets are marked as misbound in this file and were ignored.` : ''));
-      }
+      const text = await importAssayFile(file);
+      onChange();
+      render();
+      msg(state().lib.length && /^Loaded/.test(text) ? text.replace('.', '. Search, then click one.') : text);
     } catch (e) { msg(e.message || 'Could not read this file.', true); }
     ev.target.value = '';
   });

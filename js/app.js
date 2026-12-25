@@ -1,6 +1,7 @@
 // App shell: routing + data loading
 import { renderProcess } from './process.js';
 import { renderFlowsheet } from './flowsheet.js';
+import { renderBench } from './bench.js';
 import { icon } from './schematic.js';
 
 let DATA = null;
@@ -91,6 +92,7 @@ async function renderAbout() {
       <p>3. Flows are computed from the crude capacity, each unit's yields and the split percentages. Click a stream to change its yield; click a unit to change capacity or hydrogen use.</p>
       <p>4. Click <b>Crude</b> to import an assay file (a single TBP assay, or a table with one crude per column) and pick a crude. CDU and VDU yields are cut from its distillation curve, and its qualities (gravity, sulfur, carbon residue, metals, octane, cetane) are carried stream by stream. Coker yields follow the feed carbon residue and reformate yield follows feed N+2A. The file is read on your device and never uploaded.</p>
       <p>5. In the results panel beside the flowsheet: finished product quality (gasoline sulfur, olefins, aromatics and benzene; diesel cetane index and pour point; jet freeze and smoke point; fuel oil sulfur and viscosity) against typical specifications, product blending, hydrogen balance, material balance and energy balance. The hydrogen plant runs on natural gas.</p>
+      <p>6. In <b>Assay benchmarking</b>, tick up to six crudes from your assay table to compare whole-crude quality, cut yields and the key qualities of each cut against the table median.</p>
       <p class="note">These are screening estimates, not a rigorous simulation. Utility consumption in the energy balance follows the 5th edition of the book. Many default yields and hydrogen consumptions are typical assumptions rather than book values (each stream says which). Gas plant, amine and sulfur unit outputs are not estimated.</p>
     </div>`;
   window.scrollTo(0, 0);
@@ -114,6 +116,12 @@ async function route() {
     setNav('flowsheet');
     view.className = 'view fullbleed';
     renderFlowsheet(view, titleEl, data);
+    return;
+  }
+  if (hash.startsWith('#/assays')) {
+    setNav('assays');
+    view.className = 'view benchmark';
+    renderBench(view, titleEl);
     return;
   }
   if (hash.startsWith('#/about')) { renderAbout(); return; }
